@@ -11,11 +11,13 @@ import {
   User,
   Shield,
   ArrowRight,
+  RotateCcw,
+  ExternalLink,
   LogOut
 } from 'lucide-react';
 
 export const AdminSidebar = () => {
-  const { currentPage, navigateTo, switchMode, logoutAdmin, adminUser } = useApp();
+  const { currentPage, navigateTo, participantSiteUrl, resetDemoData, logoutAdmin, adminUser } = useApp();
 
   const navItems = [
     { id: 'admin-dashboard', label: 'Dashboard Utama', icon: LayoutDashboard },
@@ -79,15 +81,25 @@ export const AdminSidebar = () => {
           </div>
         </div>
 
-        {/* Actions: View Participant Site & Logout */}
+        {/* Actions: View Participant Site, Reset Demo & Logout */}
         <div className="space-y-1.5">
-          <button
-            type="button"
-            onClick={() => switchMode('participant')}
+          <a
+            href={participantSiteUrl}
+            target="_blank"
+            rel="noreferrer"
             className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700/80 text-teal-300 hover:text-teal-200 text-xs font-bold transition-colors border border-slate-700 cursor-pointer"
           >
-            <User className="w-3.5 h-3.5" />
-            <span>Lihat Web Peserta</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>Buka Web Peserta</span>
+          </a>
+
+          <button
+            type="button"
+            onClick={resetDemoData}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-800/60 hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold transition-colors border border-slate-700/70 cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset Data Demo</span>
           </button>
 
           <button

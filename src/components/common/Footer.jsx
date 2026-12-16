@@ -125,16 +125,6 @@ export const Footer = () => {
           </p>
           <div className="flex items-center gap-3 text-slate-400">
             <span>Didesain untuk Calon Mahasiswa PTKIN</span>
-            <span className="text-slate-700">•</span>
-            <button
-              type="button"
-              onClick={() => navigateTo('admin-login')}
-              className="text-slate-500 hover:text-teal-400 transition-colors flex items-center gap-1.5 cursor-pointer text-[11px]"
-              title="Khusus Pengelola / Administrator"
-            >
-              <Lock className="w-3 h-3 text-slate-500" />
-              <span>Portal Pengelola</span>
-            </button>
           </div>
         </div>
       </div>

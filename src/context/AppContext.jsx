@@ -12,10 +12,22 @@ import {
 
 const AppContext = createContext();
 
+export const APP_ROLE = import.meta.env.VITE_APP_ROLE === 'admin' ? 'admin' : 'participant';
+export const PARTICIPANT_SITE_URL =
+  import.meta.env.VITE_PARTICIPANT_URL || 'https://yuizhi23.github.io/tryout-umptkin/';
+
 export const AppProvider = ({ children }) => {
-  // Navigation & Mode
-  const [mode, setMode] = useState(() => localStorage.getItem('umptkin_mode') || 'participant');
-  const [currentPage, setCurrentPage] = useState(() => localStorage.getItem('umptkin_page') || 'landing');
+  // Navigation & Mode (strictly isolated per app role: 'participant' vs 'admin')
+  const [mode, setMode] = useState(APP_ROLE);
+  const [currentPage, setCurrentPage] = useState(() => {
+    const saved = localStorage.getItem('umptkin_page');
+    if (APP_ROLE === 'admin') {
+      return saved && saved.startsWith('admin-') && saved !== 'admin-login'
+        ? saved
+        : 'admin-dashboard';
+    }
+    return saved && !saved.startsWith('admin-') ? saved : 'landing';
+  });
   const [pageParams, setPageParams] = useState({});
 
   // Admin Auth State
@@ -82,10 +94,12 @@ export const AppProvider = ({ children }) => {
   // Toast Notifications
   const [toasts, setToasts] = useState([]);
 
-  // Sync to localStorage
+  // Sync to localStorage & document title
   useEffect(() => {
-    localStorage.setItem('umptkin_mode', mode);
-  }, [mode]);
+    if (APP_ROLE === 'admin') {
+      document.title = 'Panel Admin — Tryout UMPTKIN 2027';
+    }
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('umptkin_page', currentPage);
@@ -155,23 +169,17 @@ export const AppProvider = ({ children }) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Switch between Participant and Admin Mode
+  // Switch between Participant and Admin Mode (opens separate site when isolated)
   const switchMode = (newMode) => {
-    if (newMode === 'admin') {
-      if (isAdminAuthenticated) {
-        setMode('admin');
-        setCurrentPage('admin-dashboard');
-        showToast('Beralih ke Panel Administrator', 'info');
-      } else {
-        setMode('participant');
-        setCurrentPage('admin-login');
-      }
-    } else {
+    if (newMode === 'participant' && APP_ROLE === 'admin') {
+      window.open(PARTICIPANT_SITE_URL, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (APP_ROLE === 'participant') {
       setMode('participant');
       setCurrentPage(currentUser ? 'dashboard' : 'landing');
-      showToast('Beralih ke Tampilan Peserta', 'info');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // Admin Authentication
@@ -195,8 +203,8 @@ export const AppProvider = ({ children }) => {
   const logoutAdmin = () => {
     setIsAdminAuthenticated(false);
     localStorage.removeItem('umptkin_admin_auth');
-    setMode('participant');
-    setCurrentPage('landing');
+    setMode('admin');
+    setCurrentPage('admin-dashboard');
     showToast('Anda telah keluar dari Panel Administrator.', 'info');
   };
 
@@ -596,7 +604,11 @@ export const AppProvider = ({ children }) => {
 
   // Reset to default seed data (useful for client presentation demo restart)
   const resetDemoData = () => {
+    const keepAdminAuth = APP_ROLE === 'admin' && isAdminAuthenticated;
     localStorage.clear();
+    if (keepAdminAuth) {
+      localStorage.setItem('umptkin_admin_auth', 'true');
+    }
     setPackages(INITIAL_PACKAGES);
     setUnlockedPackages(['TO-01']);
     setQuestions(INITIAL_QUESTIONS);
@@ -606,14 +618,16 @@ export const AppProvider = ({ children }) => {
     setTransactions(INITIAL_TRANSACTIONS);
     setCurrentUser(INITIAL_USER);
     setActiveExam(null);
-    setMode('participant');
-    setCurrentPage('landing');
+    setMode(APP_ROLE);
+    setCurrentPage(APP_ROLE === 'admin' ? 'admin-dashboard' : 'landing');
     showToast('Seluruh data demo berhasil di-reset ke kondisi awal.', 'info');
   };
 
   return (
     <AppContext.Provider
       value={{
+        appRole: APP_ROLE,
+        participantSiteUrl: PARTICIPANT_SITE_URL,
         mode,
         switchMode,
         currentPage,

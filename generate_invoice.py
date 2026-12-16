@@ -7,10 +7,11 @@ from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable
 )
 
-pdf_public_path = '/Users/yukiekiyoshi/Downloads/tryout/public/INVOICE_TRYOUT_UMPTKIN.pdf'
-pdf_workspace_path = '/Users/yukiekiyoshi/Downloads/tryout/INVOICE_TRYOUT_UMPTKIN.pdf'
-pdf_2027_public_path = '/Users/yukiekiyoshi/Downloads/tryout/public/INVOICE_TRYOUT_UMPTKIN_2027.pdf'
-pdf_2027_workspace_path = '/Users/yukiekiyoshi/Downloads/tryout/INVOICE_TRYOUT_UMPTKIN_2027.pdf'
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+pdf_public_path = os.path.join(BASE_DIR, 'public', 'INVOICE_TRYOUT_UMPTKIN.pdf')
+pdf_workspace_path = os.path.join(BASE_DIR, 'INVOICE_TRYOUT_UMPTKIN.pdf')
+pdf_2027_public_path = os.path.join(BASE_DIR, 'public', 'INVOICE_TRYOUT_UMPTKIN_2027.pdf')
+pdf_2027_workspace_path = os.path.join(BASE_DIR, 'INVOICE_TRYOUT_UMPTKIN_2027.pdf')
 
 def build_invoice():
     doc = SimpleDocTemplate(
@@ -18,13 +19,13 @@ def build_invoice():
         pagesize=A4,
         leftMargin=42,
         rightMargin=42,
-        topMargin=42,
-        bottomMargin=38
+        topMargin=28,
+        bottomMargin=24
     )
 
     styles = getSampleStyleSheet()
 
-    # Palette: Minimalist Modern Slate & Teal
+    # Palette: Minimalist Modern Slate & Teal + Alert Crimson
     dark_ink = colors.HexColor('#0F172A')
     muted_ink = colors.HexColor('#64748B')
     body_ink = colors.HexColor('#334155')
@@ -32,6 +33,10 @@ def build_invoice():
     accent_soft = colors.HexColor('#F0FDFA')
     surface = colors.HexColor('#F8FAFC')
     border_col = colors.HexColor('#E2E8F0')
+    danger_dark = colors.HexColor('#991B1B')
+    danger_accent = colors.HexColor('#DC2626')
+    danger_bg = colors.HexColor('#FEF2F2')
+    danger_border = colors.HexColor('#FECACA')
 
     title_style = ParagraphStyle(
         'InvTitle',
@@ -162,6 +167,35 @@ def build_invoice():
         textColor=body_ink
     )
 
+    warn_title = ParagraphStyle(
+        'WarnTitle',
+        parent=styles['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=9,
+        leading=12,
+        textColor=danger_dark,
+        spaceAfter=4
+    )
+
+    warn_body = ParagraphStyle(
+        'WarnBody',
+        parent=styles['Normal'],
+        fontName='Helvetica',
+        fontSize=7.8,
+        leading=11.5,
+        textColor=danger_dark
+    )
+
+    td_due = ParagraphStyle(
+        'TDDue',
+        parent=styles['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=8,
+        leading=11.5,
+        alignment=1,
+        textColor=danger_dark
+    )
+
     story = []
 
     # 1. TOP HEADER (Minimalist Modern)
@@ -170,7 +204,8 @@ def build_invoice():
             Paragraph('INVOICE', title_style),
             Paragraph(
                 'No. Invoice: <b>INV/2026/XII/UMPTKIN-001</b><br/>'
-                'Tanggal Invoice: <b>6 Desember 2026</b><br/>'
+                'Tanggal Invoice: <b>16 Desember 2026</b><br/>'
+                'Jatuh Tempo: <b>16 Des (DP) &amp; 19 Des 2026 (Pelunasan)</b><br/>'
                 'Status Pembayaran: <font color="#B45309"><b>Menunggu Pembayaran DP 50%</b></font>',
                 meta_right
             )
@@ -189,8 +224,8 @@ def build_invoice():
         ('RIGHTPADDING', (0,0), (-1,-1), 0),
     ]))
     story.append(t_header)
-    story.append(Spacer(1, 10))
-    story.append(HRFlowable(width='100%', thickness=1.5, color=accent, spaceAfter=14))
+    story.append(Spacer(1, 6))
+    story.append(HRFlowable(width='100%', thickness=1.5, color=accent, spaceAfter=10))
 
     # 2. IDENTITAS PENYEDIA JASA & KLIEN
     parties_data = [
@@ -216,7 +251,7 @@ def build_invoice():
         ('RIGHTPADDING', (0,0), (-1,-1), 0),
     ]))
     story.append(t_parties)
-    story.append(Spacer(1, 16))
+    story.append(Spacer(1, 11))
 
     # 3. RINCIAN BIAYA
     story.append(Paragraph('RINCIAN BIAYA', section_heading))
@@ -245,6 +280,15 @@ def build_invoice():
             Paragraph('Rp200.000', td_right)
         ],
         [
+            Paragraph('3', td_center),
+            Paragraph(
+                '<b>Input Soal Tryout (7 Kali)</b><br/>'
+                '<font color="#64748B" size="7.5">Penginputan paket soal &amp; materi tryout sebanyak 7 kali (berlaku hingga Juni 2027)</font>',
+                td_text
+            ),
+            Paragraph('<font color="#0F766E">Termasuk</font>', td_right)
+        ],
+        [
             Paragraph('', td_center),
             Paragraph('TOTAL BIAYA', total_lbl),
             Paragraph('Rp1.200.000', total_amt)
@@ -255,53 +299,57 @@ def build_invoice():
         ('BACKGROUND', (0,0), (-1,0), accent),
         ('BACKGROUND', (0,1), (-1,1), colors.white),
         ('BACKGROUND', (0,2), (-1,2), surface),
-        ('BACKGROUND', (0,3), (-1,3), accent_soft),
+        ('BACKGROUND', (0,3), (-1,3), colors.white),
+        ('BACKGROUND', (0,4), (-1,4), accent_soft),
         ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
-        ('LINEBELOW', (0,0), (-1,2), 0.5, border_col),
-        ('LINEABOVE', (0,3), (-1,3), 1, accent),
-        ('LINEBELOW', (0,3), (-1,3), 1.5, accent),
-        ('BOX', (0,0), (-1,2), 0.5, border_col),
-        ('TOPPADDING', (0,0), (-1,-1), 8),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 8),
+        ('LINEBELOW', (0,0), (-1,3), 0.5, border_col),
+        ('LINEABOVE', (0,4), (-1,4), 1, accent),
+        ('LINEBELOW', (0,4), (-1,4), 1.5, accent),
+        ('BOX', (0,0), (-1,3), 0.5, border_col),
+        ('TOPPADDING', (0,0), (-1,-1), 5.5),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 5.5),
         ('LEFTPADDING', (0,0), (-1,-1), 8),
         ('RIGHTPADDING', (0,0), (-1,-1), 8),
     ]))
     story.append(t_cost)
-    story.append(Spacer(1, 16))
+    story.append(Spacer(1, 10))
 
-    # 4. SISTEM PEMBAYARAN
-    story.append(Paragraph('SISTEM PEMBAYARAN', section_heading))
+    # 4. SISTEM & JADWAL PEMBAYARAN
+    story.append(Paragraph('SISTEM &amp; JADWAL PEMBAYARAN', section_heading))
     pay_sched_data = [
         [
             Paragraph('Tahap', th_left),
             Paragraph('Keterangan', th_left),
+            Paragraph('Jatuh Tempo', th_center),
             Paragraph('Nominal', th_right)
         ],
         [
             Paragraph('<b>DP 50%</b>', td_bold),
             Paragraph('Dibayarkan di awal sebelum pengerjaan dimulai', td_text),
+            Paragraph('16 Desember 2026', td_due),
             Paragraph('Rp600.000', td_right)
         ],
         [
             Paragraph('<b>Pelunasan 50%</b>', td_bold),
-            Paragraph('Setelah website selesai (maksimal dalam rentang 2 hari setelah website diserahkan untuk testing)', td_text),
+            Paragraph('Wajib dilunasi maksimal pada tanggal jatuh tempo (termasuk masa testing)', td_text),
+            Paragraph('19 Desember 2026', td_due),
             Paragraph('Rp600.000', td_right)
         ]
     ]
-    t_sched = Table(pay_sched_data, colWidths=[105, 306, 100])
+    t_sched = Table(pay_sched_data, colWidths=[92, 224, 105, 90])
     t_sched.setStyle(TableStyle([
         ('BACKGROUND', (0,0), (-1,0), dark_ink),
         ('BACKGROUND', (0,1), (-1,1), colors.white),
         ('BACKGROUND', (0,2), (-1,2), surface),
         ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
         ('GRID', (0,0), (-1,-1), 0.5, border_col),
-        ('TOPPADDING', (0,0), (-1,-1), 7),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 7),
+        ('TOPPADDING', (0,0), (-1,-1), 5.5),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 5.5),
         ('LEFTPADDING', (0,0), (-1,-1), 8),
         ('RIGHTPADDING', (0,0), (-1,-1), 8),
     ]))
     story.append(t_sched)
-    story.append(Spacer(1, 16))
+    story.append(Spacer(1, 10))
 
     # 5. KETENTUAN & INFORMASI REKENING PEMBAYARAN
     bottom_data = [
@@ -310,7 +358,7 @@ def build_invoice():
                 '<b>KETENTUAN PROYEK</b><br/>'
                 '• Estimasi pengerjaan <b>2 hari</b> setelah DP diterima.<br/>'
                 '• Klien mendapatkan waktu <b>2 hari</b> untuk mencoba dan melakukan testing fitur.<br/>'
-                '• Materi dan soal dapat ditambahkan setelah tim klien menyelesaikan penyusunannya.<br/>'
+                '• Termasuk <b>input soal tryout sebanyak 7 kali</b> berlaku hingga <b>Juni 2027</b> (diinput setelah tim klien menyelesaikan penyusunan soal).<br/>'
                 '• Termasuk <b>2 kali revisi</b>.<br/>'
                 '• Domain senilai Rp200.000 termasuk dalam rincian biaya.<br/>'
                 '• Hasil akhir berupa website yang dapat diakses secara online beserta source code.',
@@ -333,12 +381,46 @@ def build_invoice():
         ('BOX', (0,0), (-1,-1), 0.75, border_col),
         ('LINEBEFORE', (1,0), (1,0), 0.75, border_col),
         ('VALIGN', (0,0), (-1,-1), 'TOP'),
-        ('TOPPADDING', (0,0), (-1,-1), 10),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 10),
+        ('TOPPADDING', (0,0), (-1,-1), 8),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 8),
         ('LEFTPADDING', (0,0), (-1,-1), 10),
         ('RIGHTPADDING', (0,0), (-1,-1), 10),
     ]))
     story.append(t_bottom)
+    story.append(Spacer(1, 10))
+
+    # 6. PERINGATAN TEGAS KETERLAMBATAN PEMBAYARAN
+    warn_data = [
+        [
+            Paragraph('PERINGATAN TEGAS: KETEPATAN WAKTU PEMBAYARAN', warn_title)
+        ],
+        [
+            Paragraph(
+                '<b>Dengan segala hormat, pembayaran WAJIB diselesaikan tepat waktu sesuai jadwal yang disepakati '
+                '(DP: 16 Desember 2026 &amp; Pelunasan: 19 Desember 2026). Keterlambatan pembayaran tidak dapat ditoleransi dengan alasan apa pun.</b><br/>'
+                '• <b>Keterlambatan DP (&gt; 16 Desember 2026):</b> Pengerjaan proyek tidak akan dimulai dan jadwal penyelesaian otomatis bergeser atau dibatalkan.<br/>'
+                '• <b>Keterlambatan Pelunasan (&gt; 19 Desember 2026):</b> Akses website &amp; domain akan <b>langsung dinonaktifkan sementara (suspend)</b>, '
+                'penyerahan <i>source code</i> ditahan, serta layanan revisi dan dukungan teknis dihentikan hingga seluruh tagihan dilunasi.<br/>'
+                '• <b>Tindakan Lanjutan (Publikasi &amp; Pelaporan Resmi):</b> Apabila kewajiban pembayaran tetap diabaikan atau tidak menunjukkan iktikad baik '
+                'melewati batas jatuh tempo, kami dengan berat hati akan <b>memublikasikan kronologi transaksi secara terbuka di media sosial dan komunitas profesional</b> '
+                'sebagai bentuk transparansi, serta <b>melaporkannya secara resmi kepada pihak berwenang</b> sesuai ketentuan hukum yang berlaku.',
+                warn_body
+            )
+        ]
+    ]
+    t_warn = Table(warn_data, colWidths=[511])
+    t_warn.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,-1), danger_bg),
+        ('BOX', (0,0), (-1,-1), 0.75, danger_border),
+        ('LINEBEFORE', (0,0), (0,-1), 3.5, danger_accent),
+        ('TOPPADDING', (0,0), (-1,0), 7),
+        ('BOTTOMPADDING', (0,0), (-1,0), 2),
+        ('TOPPADDING', (0,1), (-1,1), 2),
+        ('BOTTOMPADDING', (0,1), (-1,1), 7),
+        ('LEFTPADDING', (0,0), (-1,-1), 11),
+        ('RIGHTPADDING', (0,0), (-1,-1), 10),
+    ]))
+    story.append(t_warn)
 
     doc.build(story)
     shutil.copyfile(pdf_public_path, pdf_workspace_path)

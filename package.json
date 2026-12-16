@@ -4,8 +4,11 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "VITE_APP_ROLE=participant vite",
+    "dev:admin": "VITE_APP_ROLE=admin vite --port 5174",
+    "build": "VITE_APP_ROLE=participant vite build",
+    "build:participant": "VITE_APP_ROLE=participant vite build",
+    "build:admin": "VITE_APP_ROLE=admin vite build",
     "preview": "vite preview"
   },
   "dependencies": {

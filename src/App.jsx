@@ -32,7 +32,7 @@ import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage';
 import { Menu, X, Shield, User, RotateCcw } from 'lucide-react';
 
 export const App = () => {
-  const { mode, currentPage, switchMode, isAdminAuthenticated, logoutAdmin, resetDemoData } = useApp();
+  const { mode, currentPage, participantSiteUrl, isAdminAuthenticated } = useApp();
   const [isAdminMobileOpen, setIsAdminMobileOpen] = useState(false);
 
   // Render Participant Pages
@@ -44,8 +44,6 @@ export const App = () => {
         return <LoginPage />;
       case 'register':
         return <RegisterPage />;
-      case 'admin-login':
-        return <AdminLoginPage />;
       case 'dashboard':
         return <DashboardPage />;
       case 'packages':
@@ -117,12 +115,14 @@ export const App = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => switchMode('participant')}
+            <a
+              href={participantSiteUrl}
+              target="_blank"
+              rel="noreferrer"
               className="text-xs text-teal-300 bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-700 font-bold"
             >
-              Mode Peserta
-            </button>
+              Web Peserta ↗
+            </a>
             <button
               onClick={() => setIsAdminMobileOpen(!isAdminMobileOpen)}
               className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white"

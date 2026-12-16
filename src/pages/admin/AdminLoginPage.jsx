@@ -4,7 +4,7 @@ import { Logo } from '../../components/common/Logo';
 import { Shield, Lock, User, ArrowLeft, KeyRound, AlertCircle, ArrowRight } from 'lucide-react';
 
 export const AdminLoginPage = () => {
-  const { loginAdmin, navigateTo } = useApp();
+  const { loginAdmin, participantSiteUrl } = useApp();
   const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('admin123');
   const [error, setError] = useState('');
@@ -33,15 +33,17 @@ export const AdminLoginPage = () => {
     <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 text-slate-100">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         
-        {/* Back Link to Participant */}
+        {/* External Link to Participant Portal */}
         <div className="mb-6">
-          <button
-            onClick={() => navigateTo('landing')}
+          <a
+            href={participantSiteUrl}
+            target="_blank"
+            rel="noreferrer"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-teal-400 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            Kembali ke Portal Peserta
-          </button>
+            Buka Website Peserta ↗
+          </a>
         </div>
 
         {/* Brand Header */}
