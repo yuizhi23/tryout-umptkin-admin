@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Logo } from '../common/Logo';
+import { MosqueSkylineOrnament } from '../common/GrandMosqueIllustration';
 import {
   LayoutDashboard,
   ClipboardList,
@@ -82,13 +83,7 @@ export const ParticipantLayout = ({ children }) => {
   const renderSidebarContent = () => (
     <div className="flex flex-col h-full bg-gradient-to-b from-emerald-800 via-emerald-800 to-emerald-950 text-white select-none relative overflow-hidden">
       {/* Decorative Islamic Mosque Silhouette at Bottom */}
-      <svg
-        viewBox="0 0 260 110"
-        className="absolute bottom-0 left-0 w-full text-emerald-950/55 pointer-events-none"
-        fill="currentColor"
-      >
-        <path d="M0,110 L0,82 L18,82 L18,52 L24,42 L30,52 L30,82 L55,82 C58,56 78,42 98,42 C118,42 138,56 141,82 L168,82 L168,38 L175,24 L182,38 L182,82 L205,82 C208,64 220,54 234,54 C246,54 256,62 260,76 L260,110 Z" />
-      </svg>
+      <MosqueSkylineOrnament className="absolute bottom-0 left-0 w-full text-emerald-950/60 pointer-events-none" />
 
       {/* Brand Header */}
       <div

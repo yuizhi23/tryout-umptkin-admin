@@ -1,5 +1,6 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
+import { GrandMosqueIllustration } from '../../components/common/GrandMosqueIllustration';
 import {
   ClipboardCheck,
   TrendingUp,
@@ -92,45 +93,9 @@ export const DashboardPage = () => {
 
   return (
     <div className="space-y-5">
-      {/* 1. HERO BANNER ISLAMI HIJAU (Sesuai Desain Referensi) */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#D1FAE5] via-[#A7F3D0] to-[#34D399]/70 border border-emerald-200/80 p-6 sm:p-8 shadow-sm">
-        {/* Mosque & Clouds Vector Illustration */}
-        <svg
-          viewBox="0 0 420 180"
-          className="hidden md:block absolute right-4 bottom-0 h-44 w-auto pointer-events-none opacity-90"
-        >
-          {/* Soft Dome & Campus Mosque Architecture */}
-          <ellipse cx="210" cy="172" rx="195" ry="14" fill="#059669" opacity="0.22" />
-          {/* Left Minaret */}
-          <rect x="92" y="55" width="16" height="110" rx="3" fill="#ECFDF5" stroke="#047857" strokeWidth="1.5" />
-          <polygon points="100,28 89,55 111,55" fill="#059669" />
-          <circle cx="100" cy="24" r="3" fill="#047857" />
-          {/* Right Minaret */}
-          <rect x="292" y="48" width="16" height="117" rx="3" fill="#ECFDF5" stroke="#047857" strokeWidth="1.5" />
-          <polygon points="300,22 289,48 311,48" fill="#059669" />
-          <circle cx="300" cy="18" r="3" fill="#047857" />
-          {/* Main Building */}
-          <rect x="118" y="88" width="164" height="77" rx="4" fill="#FFFFFF" stroke="#047857" strokeWidth="1.5" />
-          {/* Center Grand Dome */}
-          <path d="M155,88 C155,46 245,46 245,88 Z" fill="#10B981" stroke="#047857" strokeWidth="1.5" />
-          <circle cx="200" cy="44" r="4" fill="#047857" />
-          {/* Side Domes */}
-          <path d="M124,88 C124,68 154,68 154,88 Z" fill="#34D399" stroke="#047857" strokeWidth="1.2" />
-          <path d="M246,88 C246,68 276,68 276,88 Z" fill="#34D399" stroke="#047857" strokeWidth="1.2" />
-          {/* Islamic Arches */}
-          {[134, 162, 190, 218, 246].map((x, idx) => (
-            <path
-              key={idx}
-              d={`M${x},165 L${x},118 C${x},106 ${x + 18},106 ${x + 18},118 L${x + 18},165 Z`}
-              fill={idx === 2 ? '#065F46' : '#A7F3D0'}
-            />
-          ))}
-          {/* Trees */}
-          <circle cx="78" cy="150" r="16" fill="#059669" />
-          <circle cx="115" cy="154" r="13" fill="#047857" />
-          <circle cx="284" cy="154" r="14" fill="#047857" />
-          <circle cx="322" cy="148" r="17" fill="#059669" />
-        </svg>
+      {/* 1. HERO BANNER ISLAMI HIJAU (Ilustrasi Masjid Kampus Detail 3D) */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#D1FAE5] via-[#A7F3D0] to-[#6EE7B7]/85 border border-emerald-200/90 p-6 sm:p-8 shadow-sm">
+        <GrandMosqueIllustration className="hidden md:block absolute right-1 bottom-0 h-52 lg:h-56 w-auto pointer-events-none select-none drop-shadow-xs" />
 
         <div className="relative z-10 max-w-xl">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 text-emerald-800 text-[11px] font-bold shadow-2xs mb-2.5">

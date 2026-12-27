@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Logo } from '../../components/common/Logo';
+import { MosqueSkylineOrnament } from '../../components/common/GrandMosqueIllustration';
 import { Mail, Lock, ArrowLeft, UserPlus, Sparkles } from 'lucide-react';
 
 export const LoginPage = () => {
@@ -92,13 +93,7 @@ export const LoginPage = () => {
           </div>
 
           {/* Mosque Silhouette Footer */}
-          <svg
-            viewBox="0 0 360 55"
-            className="w-full h-12 text-emerald-700/20 block"
-            fill="currentColor"
-          >
-            <path d="M0,55 L0,38 L30,38 L30,18 L36,10 L42,18 L42,38 L80,38 C85,18 115,18 120,38 L155,38 C162,8 198,8 205,38 L240,38 C245,20 275,20 280,38 L315,38 L315,16 L321,8 L327,16 L327,38 L360,38 L360,55 Z" />
-          </svg>
+          <MosqueSkylineOrnament className="w-full h-16 text-emerald-700/25 block" />
         </div>
       </div>
     </div>

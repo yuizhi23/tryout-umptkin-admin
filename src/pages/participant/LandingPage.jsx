@@ -1,6 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { Logo } from '../../components/common/Logo';
+import { GrandMosqueIllustration } from '../../components/common/GrandMosqueIllustration';
 import {
   ArrowRight,
   ClipboardCheck,
@@ -85,28 +86,10 @@ export const LandingPage = () => {
         </div>
       </header>
 
-      {/* Hero Section with Mosque Vector Illustration */}
+      {/* Hero Section with Detailed Grand Mosque Illustration */}
       <section className="max-w-7xl mx-auto px-4 sm:px-8 pt-8 pb-12 w-full">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#D1FAE5] via-[#A7F3D0] to-[#34D399]/80 border border-emerald-200 p-8 sm:p-12 shadow-sm">
-          <svg
-            viewBox="0 0 420 190"
-            className="hidden lg:block absolute right-8 bottom-0 h-56 w-auto pointer-events-none"
-          >
-            <ellipse cx="210" cy="180" rx="195" ry="14" fill="#059669" opacity="0.22" />
-            <rect x="86" y="52" width="18" height="120" rx="3" fill="#ECFDF5" stroke="#047857" strokeWidth="1.5" />
-            <polygon points="95,22 83,52 107,52" fill="#059669" />
-            <rect x="296" y="45" width="18" height="127" rx="3" fill="#ECFDF5" stroke="#047857" strokeWidth="1.5" />
-            <polygon points="305,18 293,45 317,45" fill="#059669" />
-            <rect x="114" y="88" width="172" height="84" rx="4" fill="#FFFFFF" stroke="#047857" strokeWidth="1.5" />
-            <path d="M150,88 C150,40 250,40 250,88 Z" fill="#10B981" stroke="#047857" strokeWidth="1.5" />
-            {[132, 162, 192, 222, 252].map((x, idx) => (
-              <path
-                key={idx}
-                d={`M${x},172 L${x},120 C${x},106 ${x + 18},106 ${x + 18},120 L${x + 18},172 Z`}
-                fill={idx === 2 ? '#065F46' : '#A7F3D0'}
-              />
-            ))}
-          </svg>
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#D1FAE5] via-[#A7F3D0] to-[#6EE7B7]/85 border border-emerald-200 p-8 sm:p-12 shadow-sm">
+          <GrandMosqueIllustration className="hidden lg:block absolute right-4 bottom-0 h-64 xl:h-72 w-auto pointer-events-none select-none drop-shadow-xs" />
 
           <div className="relative z-10 max-w-xl space-y-4">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/90 text-emerald-800 text-xs font-extrabold shadow-2xs">
