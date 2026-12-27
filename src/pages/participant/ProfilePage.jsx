@@ -1,14 +1,10 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { MASTER_PRODI_TEMPLATES } from '../../data/ptkinDirectory';
+import { ISLAMIC_AVATAR_PRESETS } from '../../data/islamicAvatars';
 import { UserCircle, Camera, Save, Building2, GraduationCap, School, Phone } from 'lucide-react';
 
-const PRESET_AVATARS = [
-  'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80'
-];
+const PRESET_AVATARS = ISLAMIC_AVATAR_PRESETS;
 
 export const ProfilePage = () => {
   const { currentUser, updateUserProfile, campuses, showToast } = useApp();

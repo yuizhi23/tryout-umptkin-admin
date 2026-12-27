@@ -1,5 +1,6 @@
 // Data Awal Terpadu Platform INFO UMPTKIN 2027
 // Seluruh item ini tersimpan di state/localStorage dan DAPAT DIATUR SENDIRI OLEH ADMIN.
+import { AVATAR_HIJAB_EMERALD } from './islamicAvatars';
 
 export const INITIAL_SITE_SETTINGS = {
   brandName: 'INFO UMPTKIN 2027',
@@ -476,8 +477,7 @@ export const INITIAL_USER_2027 = {
   targetMajor: 'Pendidikan Agama Islam (PAI)',
   originSchool: 'MAN 1 Jakarta',
   studyDays: 12,
-  avatar:
-    'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&auto=format&fit=crop&q=80',
+  avatar: AVATAR_HIJAB_EMERALD,
   joinedDate: '2026-12-20'
 };
 

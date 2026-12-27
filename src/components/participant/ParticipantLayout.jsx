@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Logo } from '../common/Logo';
 import { MosqueSkylineOrnament } from '../common/GrandMosqueIllustration';
+import { AVATAR_HIJAB_EMERALD } from '../../data/islamicAvatars';
 import {
   LayoutDashboard,
   ClipboardList,
@@ -283,10 +284,7 @@ export const ParticipantLayout = ({ children }) => {
                 className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full hover:bg-emerald-50 border border-slate-200/80 transition-colors cursor-pointer"
               >
                 <img
-                  src={
-                    currentUser?.avatar ||
-                    'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80'
-                  }
+                  src={currentUser?.avatar || AVATAR_HIJAB_EMERALD}
                   alt={currentUser?.name || 'Peserta'}
                   className="w-7 h-7 rounded-full object-cover ring-2 ring-emerald-500/30"
                 />

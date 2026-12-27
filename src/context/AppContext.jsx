@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import confetti from 'canvas-confetti';
 import { TRYOUT_1_QUESTIONS } from '../data/tryout1Questions';
+import { AVATAR_HIJAB_EMERALD, AVATAR_HIJAB_CREAM } from '../data/islamicAvatars';
 import { PTKIN_59_CAMPUSES, generate1392Majors } from '../data/ptkinDirectory';
 import { INITIAL_STUDY_MATERIALS } from '../data/studyMaterialsData';
 import { INITIAL_APTITUDE_QUESTIONS, computeTop5Recommendations } from '../data/aptitudeData';
@@ -38,10 +39,14 @@ const readStorage = (key, fallback) => {
 export const AppProvider = ({ children }) => {
   const [mode] = useState(APP_ROLE);
 
-  // User Auth & Admin Auth
-  const [currentUser, setCurrentUser] = useState(() =>
-    readStorage('umptkin27_user', INITIAL_USER_2027)
-  );
+  // User Auth & Admin Auth (auto-upgrade legacy non-hijab Unsplash demo photo)
+  const [currentUser, setCurrentUser] = useState(() => {
+    const saved = readStorage('umptkin27_user', INITIAL_USER_2027);
+    if (saved && typeof saved.avatar === 'string' && saved.avatar.includes('images.unsplash.com/photo-1544005313')) {
+      return { ...saved, avatar: AVATAR_HIJAB_EMERALD };
+    }
+    return saved;
+  });
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(
     () => localStorage.getItem('umptkin27_admin_auth') === 'true'
   );
@@ -51,8 +56,7 @@ export const AppProvider = ({ children }) => {
     name: 'Lenny Agustin, S. Pd.',
     role: 'Founder & Administrator INFO UMPTKIN',
     email: 'admin@infoumptkin.id',
-    avatar:
-      'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200&auto=format&fit=crop&q=80'
+    avatar: AVATAR_HIJAB_CREAM
   });
 
   // Active Navigation Page
@@ -272,9 +276,7 @@ export const AppProvider = ({ children }) => {
       targetMajor: userData.targetMajor || 'Pendidikan Agama Islam (PAI)',
       originSchool: userData.originSchool || 'MAN / SMA Sederajat',
       studyDays: 1,
-      avatar:
-        userData.avatar ||
-        'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&auto=format&fit=crop&q=80',
+      avatar: userData.avatar || AVATAR_HIJAB_EMERALD,
       joinedDate: new Date().toISOString().split('T')[0]
     };
     setCurrentUser(newUser);
