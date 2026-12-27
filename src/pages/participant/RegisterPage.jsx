@@ -1,252 +1,137 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { PTKIN_LIST, MAJOR_LIST } from '../../data/initialData';
+import { MASTER_PRODI_TEMPLATES } from '../../data/ptkinDirectory';
 import { Logo } from '../../components/common/Logo';
-import { Mail, Lock, User, School, ArrowRight, ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 export const RegisterPage = () => {
-  const { register, navigateTo } = useApp();
-  
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
-    originSchool: '',
-    targetPTKIN: PTKIN_LIST[0],
-    targetMajor: MAJOR_LIST[0]
-  });
+  const { register, campuses, navigateTo, siteSettings } = useApp();
 
-  const [error, setError] = useState('');
-
-  const handleChange = (e) => {
-    setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
-    setError('');
-  };
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [originSchool, setOriginSchool] = useState('');
+  const [targetPTKIN, setTargetPTKIN] = useState(campuses[0]?.name || '');
+  const [targetMajor, setTargetMajor] = useState(MASTER_PRODI_TEMPLATES[0]?.name || '');
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!formData.name || !formData.email || !formData.password) {
-      setError('Harap lengkapi semua data wajib!');
-      return;
-    }
-    if (!formData.email.includes('@') || !formData.email.includes('.')) {
-      setError('Format email tidak valid!');
-      return;
-    }
-    if (formData.password.length < 6) {
-      setError('Kata sandi minimal 6 karakter!');
-      return;
-    }
-    if (formData.password !== formData.confirmPassword) {
-      setError('Konfirmasi kata sandi tidak cocok!');
-      return;
-    }
-
-    register(formData);
+    register({ name, email, phone, originSchool, targetPTKIN, targetMajor });
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-xl">
-        
-        {/* Back Button */}
-        <div className="mb-4">
-          <button
-            onClick={() => navigateTo('landing')}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-teal-700 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Kembali ke Beranda
-          </button>
-        </div>
+    <div className="min-h-screen bg-gradient-to-b from-[#D1FAE5] via-[#ECFDF5] to-[#A7F3D0]/50 flex flex-col justify-center items-center p-4 py-8">
+      <div className="w-full max-w-lg">
+        <button
+          type="button"
+          onClick={() => navigateTo('login')}
+          className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-900 hover:text-emerald-700 mb-4 cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Kembali ke Halaman Login</span>
+        </button>
 
-        {/* Brand Header */}
-        <div className="text-center">
-          <div className="inline-flex items-center justify-center mb-3">
-            <Logo size="xl" />
+        <div className="bg-white rounded-3xl shadow-xl border border-emerald-200 p-6 sm:p-8 space-y-5">
+          <div className="text-center">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto mb-2">
+              <Logo size="md" />
+            </div>
+            <h1 className="text-xl font-black text-emerald-950">
+              Daftar Peserta {siteSettings.brandName}
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Lengkapi data diri dan kampus PTKIN impianmu
+            </p>
           </div>
-          <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-            Pendaftaran Calon Peserta
-          </h2>
-          <p className="mt-1.5 text-xs text-slate-500">
-            Daftar gratis untuk mengakses simulasi SSE UMPTKIN dan perankingan nasional
-          </p>
-        </div>
-      </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-xl px-4 sm:px-0">
-        <div className="bg-white py-8 px-6 sm:px-10 shadow-xl shadow-slate-200/50 rounded-2xl border border-slate-200/80">
-          
-          {error && (
-            <div className="mb-5 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Nama Lengkap <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                    <User className="w-4 h-4" />
-                  </div>
-                  <input
-                    type="text"
-                    name="name"
-                    required
-                    value={formData.name}
-                    onChange={handleChange}
-                    placeholder="Contoh: Muhammad Ali"
-                    className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 text-slate-800"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Alamat Email <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                    <Mail className="w-4 h-4" />
-                  </div>
-                  <input
-                    type="email"
-                    name="email"
-                    required
-                    value={formData.email}
-                    onChange={handleChange}
-                    placeholder="nama@email.com"
-                    className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 text-slate-800"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Kata Sandi <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                    <Lock className="w-4 h-4" />
-                  </div>
-                  <input
-                    type="password"
-                    name="password"
-                    required
-                    value={formData.password}
-                    onChange={handleChange}
-                    placeholder="Minimal 6 karakter"
-                    className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 text-slate-800"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Konfirmasi Sandi <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                    <Lock className="w-4 h-4" />
-                  </div>
-                  <input
-                    type="password"
-                    name="confirmPassword"
-                    required
-                    value={formData.confirmPassword}
-                    onChange={handleChange}
-                    placeholder="Ulangi kata sandi"
-                    className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 text-slate-800"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Asal Sekolah / Madrasah
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                  <School className="w-4 h-4" />
-                </div>
+                <label className="font-bold text-slate-700 block mb-1">Nama Lengkap</label>
                 <input
                   type="text"
-                  name="originSchool"
-                  value={formData.originSchool}
-                  onChange={handleChange}
-                  placeholder="Contoh: MAN 1 Yogyakarta / SMA N 2 Bandung"
-                  className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 text-slate-800"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Nama lengkap sesuai ijazah"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Nomor WhatsApp</label>
+                <input
+                  type="text"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="08xxxxxxxxxx"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-emerald-500"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Target Kampus PTKIN Pilihan
-                </label>
-                <select
-                  name="targetPTKIN"
-                  value={formData.targetPTKIN}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 text-slate-800"
-                >
-                  {PTKIN_LIST.map((p, idx) => (
-                    <option key={idx} value={p}>{p}</option>
-                  ))}
-                </select>
+                <label className="font-bold text-slate-700 block mb-1">Email</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="nama@email.com"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-emerald-500"
+                />
               </div>
-
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Program Studi / Jurusan
-                </label>
-                <select
-                  name="targetMajor"
-                  value={formData.targetMajor}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 text-slate-800"
-                >
-                  {MAJOR_LIST.map((m, idx) => (
-                    <option key={idx} value={m}>{m}</option>
-                  ))}
-                </select>
+                <label className="font-bold text-slate-700 block mb-1">Asal Sekolah / MA / SMA</label>
+                <input
+                  type="text"
+                  required
+                  value={originSchool}
+                  onChange={(e) => setOriginSchool(e.target.value)}
+                  placeholder="MAN 1 ..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-emerald-500"
+                />
               </div>
             </div>
 
-            <div className="pt-2">
-              <button
-                type="submit"
-                className="w-full py-3 px-4 bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm rounded-xl shadow-md shadow-teal-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">Target Kampus PTKIN (59 PTKIN)</label>
+              <select
+                value={targetPTKIN}
+                onChange={(e) => setTargetPTKIN(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold focus:outline-none focus:border-emerald-500"
               >
-                <span>Daftar Akun & Mulai Belajar</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+                {campuses.map((c) => (
+                  <option key={c.code} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
             </div>
+
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">Target Program Studi</label>
+              <select
+                value={targetMajor}
+                onChange={(e) => setTargetMajor(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold focus:outline-none focus:border-emerald-500"
+              >
+                {MASTER_PRODI_TEMPLATES.map((m, idx) => (
+                  <option key={idx} value={m.name}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold shadow-md cursor-pointer mt-2"
+            >
+              Daftar & Masuk ke Dashboard Peserta →
+            </button>
           </form>
-
-          <div className="mt-6 pt-6 border-t border-slate-100 text-center">
-            <p className="text-xs text-slate-500">
-              Sudah memiliki akun terdaftar?{' '}
-              <button
-                type="button"
-                onClick={() => navigateTo('login')}
-                className="font-bold text-teal-600 hover:text-teal-700 underline underline-offset-2 ml-1"
-              >
-                Masuk di sini
-              </button>
-            </p>
-          </div>
-
         </div>
       </div>
     </div>

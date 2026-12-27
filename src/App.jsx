@@ -1,169 +1,233 @@
 import React, { useState } from 'react';
 import { useApp } from './context/AppContext';
 
-// Common Components
-import { Navbar } from './components/common/Navbar';
-import { Footer } from './components/common/Footer';
+// Common & Layouts
 import { ToastContainer } from './components/common/ToastContainer';
+import { ParticipantLayout } from './components/participant/ParticipantLayout';
 import { AdminSidebar } from './components/admin/AdminSidebar';
 
-// Participant Pages
+// Public & CBT Fullscreen Pages
 import { LandingPage } from './pages/participant/LandingPage';
 import { LoginPage } from './pages/participant/LoginPage';
 import { RegisterPage } from './pages/participant/RegisterPage';
-import { DashboardPage } from './pages/participant/DashboardPage';
-import { PackageDetailPage } from './pages/participant/PackageDetailPage';
 import { ExamPage } from './pages/participant/ExamPage';
-import { ResultPage } from './pages/participant/ResultPage';
-import { ReviewPage } from './pages/participant/ReviewPage';
-import { RankingPage } from './pages/participant/RankingPage';
-import { ProfilePage } from './pages/participant/ProfilePage';
-import { PromoPage } from './pages/participant/PromoPage';
 
-// Admin Pages
+// 15 Authenticated Student Portal Menu Pages (+ #16 Log Out action)
+import { DashboardPage } from './pages/participant/DashboardPage';
+import { ExamPackagesPage } from './pages/participant/ExamPackagesPage';
+import { BimbelPackagesPage } from './pages/participant/BimbelPackagesPage';
+import { DiscussionPage } from './pages/participant/DiscussionPage';
+import { ResultsAnalysisPage } from './pages/participant/ResultsAnalysisPage';
+import { RankingPage } from './pages/participant/RankingPage';
+import { StudyMaterialsPage } from './pages/participant/StudyMaterialsPage';
+import { AptitudeTestPage } from './pages/participant/AptitudeTestPage';
+import { MajorsDirectoryPage } from './pages/participant/MajorsDirectoryPage';
+import { CampusesDirectoryPage } from './pages/participant/CampusesDirectoryPage';
+import { CertificatePage } from './pages/participant/CertificatePage';
+import { TestimonialsPage } from './pages/participant/TestimonialsPage';
+import { WaGroupsPage } from './pages/participant/WaGroupsPage';
+import { ProfilePage } from './pages/participant/ProfilePage';
+
+// Comprehensive Admin Pages
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
-import { AdminQuestionsPage } from './pages/admin/AdminQuestionsPage';
 import { AdminPackagesPage } from './pages/admin/AdminPackagesPage';
-import { AdminStudentsPage } from './pages/admin/AdminStudentsPage';
-import { AdminResultsPage } from './pages/admin/AdminResultsPage';
-import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage';
+import { AdminBimbelPage } from './pages/admin/AdminBimbelPage';
+import { AdminQuestionsPage } from './pages/admin/AdminQuestionsPage';
+import { AdminMaterialsAndAptitudePage } from './pages/admin/AdminMaterialsAndAptitudePage';
+import { AdminCampusesMajorsPage } from './pages/admin/AdminCampusesMajorsPage';
+import { AdminCommunityPage } from './pages/admin/AdminCommunityPage';
+import { AdminStudentsResultsPage } from './pages/admin/AdminStudentsResultsPage';
+import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 
-import { Menu, X, Shield, User, RotateCcw } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 
 export const App = () => {
-  const { mode, currentPage, participantSiteUrl, isAdminAuthenticated } = useApp();
+  const {
+    mode,
+    currentPage,
+    currentUser,
+    participantSiteUrl,
+    isAdminAuthenticated,
+    siteSettings
+  } = useApp();
   const [isAdminMobileOpen, setIsAdminMobileOpen] = useState(false);
 
-  // Render Participant Pages
-  const renderParticipantPage = () => {
-    switch (currentPage) {
-      case 'landing':
-        return <LandingPage />;
-      case 'login':
-        return <LoginPage />;
-      case 'register':
-        return <RegisterPage />;
-      case 'dashboard':
-        return <DashboardPage />;
-      case 'packages':
-        return <DashboardPage />;
-      case 'package-detail':
-        return <PackageDetailPage />;
-      case 'exam':
-        return <ExamPage />;
-      case 'result':
-        return <ResultPage />;
-      case 'review':
-        return <ReviewPage />;
-      case 'ranking':
-        return <RankingPage />;
-      case 'profile':
-        return <ProfilePage />;
-      case 'promo':
-        return <PromoPage />;
-      default:
-        return <LandingPage />;
-    }
-  };
-
-  // Render Admin Pages
-  const renderAdminPage = () => {
-    switch (currentPage) {
-      case 'admin-dashboard':
-        return <AdminDashboardPage />;
-      case 'admin-questions':
-        return <AdminQuestionsPage />;
-      case 'admin-packages':
-        return <AdminPackagesPage />;
-      case 'admin-students':
-        return <AdminStudentsPage />;
-      case 'admin-results':
-        return <AdminResultsPage />;
-      case 'admin-payments':
-        return <AdminPaymentsPage />;
-      default:
-        return <AdminDashboardPage />;
-    }
-  };
-
-  // If in Admin Mode, ensure admin authentication first
+  // ================= 1. ADMIN PORTAL BUILD =================
   if (mode === 'admin') {
     if (!isAdminAuthenticated) {
       return (
-        <div className="min-h-screen bg-slate-950">
+        <div className="min-h-screen bg-emerald-950">
           <AdminLoginPage />
           <ToastContainer />
         </div>
       );
     }
 
+    const renderAdminPage = () => {
+      switch (currentPage) {
+        case 'admin-dashboard':
+          return <AdminDashboardPage />;
+        case 'admin-packages':
+          return <AdminPackagesPage />;
+        case 'admin-bimbel':
+          return <AdminBimbelPage />;
+        case 'admin-questions':
+          return <AdminQuestionsPage />;
+        case 'admin-materials':
+          return <AdminMaterialsAndAptitudePage />;
+        case 'admin-campuses':
+          return <AdminCampusesMajorsPage />;
+        case 'admin-community':
+          return <AdminCommunityPage />;
+        case 'admin-students':
+          return <AdminStudentsResultsPage />;
+        case 'admin-settings':
+          return <AdminSettingsPage />;
+        default:
+          return <AdminDashboardPage />;
+      }
+    };
+
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row antialiased">
-        {/* Desktop Admin Sidebar */}
-        <div className="hidden lg:block shrink-0">
+      <div className="min-h-screen bg-[#F0FDF4]/60 flex flex-col lg:flex-row antialiased">
+        <div className="hidden lg:block shrink-0 sticky top-0 h-screen">
           <AdminSidebar />
         </div>
 
         {/* Mobile Admin Header */}
-        <div className="lg:hidden bg-slate-900 text-white p-4 flex items-center justify-between border-b border-slate-800 sticky top-0 z-40">
+        <div className="lg:hidden bg-emerald-900 text-white p-4 flex items-center justify-between border-b border-emerald-800 sticky top-0 z-40">
           <div className="flex items-center gap-2">
-            <span className="font-extrabold text-sm tracking-tight">Admin UMPTKIN</span>
-            <span className="text-[10px] bg-teal-950 text-teal-300 border border-teal-800 px-2 py-0.5 rounded font-mono">
-              Demo Panel
+            <span className="font-black text-sm tracking-tight">
+              Admin {siteSettings.brandName || 'INFO UMPTKIN 2027'}
             </span>
           </div>
-
           <div className="flex items-center gap-2">
             <a
               href={participantSiteUrl}
               target="_blank"
               rel="noreferrer"
-              className="text-xs text-teal-300 bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-700 font-bold"
+              className="text-xs text-emerald-100 bg-emerald-800 px-2.5 py-1.5 rounded-lg border border-emerald-700 font-bold"
             >
               Web Peserta ↗
             </a>
             <button
+              type="button"
               onClick={() => setIsAdminMobileOpen(!isAdminMobileOpen)}
-              className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white"
+              className="p-1.5 rounded-lg bg-emerald-800 text-emerald-100"
             >
               {isAdminMobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Admin Sidebar Overlay */}
         {isAdminMobileOpen && (
           <div className="fixed inset-0 z-50 lg:hidden flex">
             <div
-              className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+              className="fixed inset-0 bg-emerald-950/60 backdrop-blur-xs"
               onClick={() => setIsAdminMobileOpen(false)}
             />
-            <div className="relative z-10 w-72 max-w-full">
-              <AdminSidebar />
+            <div className="relative z-10 w-68 max-w-full">
+              <AdminSidebar onNavigate={() => setIsAdminMobileOpen(false)} />
             </div>
           </div>
         )}
 
-        {/* Admin Main Workspace */}
-        <main className="flex-1 min-w-0 overflow-y-auto">
-          {renderAdminPage()}
-        </main>
-
+        <main className="flex-1 min-w-0 overflow-y-auto">{renderAdminPage()}</main>
         <ToastContainer />
       </div>
     );
   }
 
-  // Participant Mode Layout
+  // ================= 2. PARTICIPANT PORTAL BUILD =================
+  // Standalone screens (Public Landing, Login, Register, Fullscreen CBT Exam)
+  if (currentPage === 'landing') {
+    return (
+      <>
+        <LandingPage />
+        <ToastContainer />
+      </>
+    );
+  }
+
+  if (currentPage === 'login') {
+    return (
+      <>
+        <LoginPage />
+        <ToastContainer />
+      </>
+    );
+  }
+
+  if (currentPage === 'register') {
+    return (
+      <>
+        <RegisterPage />
+        <ToastContainer />
+      </>
+    );
+  }
+
+  if (currentPage === 'exam') {
+    return (
+      <>
+        <ExamPage />
+        <ToastContainer />
+      </>
+    );
+  }
+
+  // If logged out and hitting an internal page, show Login
+  if (!currentUser) {
+    return (
+      <>
+        <LandingPage />
+        <ToastContainer />
+      </>
+    );
+  }
+
+  const renderStudentPortalPage = () => {
+    switch (currentPage) {
+      case 'dashboard':
+        return <DashboardPage />;
+      case 'paket-tryout':
+        return <ExamPackagesPage category="tryout" />;
+      case 'paket-bimbel':
+        return <BimbelPackagesPage />;
+      case 'paket-simulasi':
+        return <ExamPackagesPage category="simulasi" />;
+      case 'pembahasan':
+        return <DiscussionPage />;
+      case 'hasil-analisis':
+        return <ResultsAnalysisPage />;
+      case 'ranking':
+        return <RankingPage />;
+      case 'rangkuman-materi':
+        return <StudyMaterialsPage />;
+      case 'tes-bakat-minat':
+        return <AptitudeTestPage />;
+      case 'rekomendasi-jurusan':
+        return siteSettings.enableMajorsMenu !== false ? <MajorsDirectoryPage /> : <DashboardPage />;
+      case 'rekomendasi-kampus':
+        return <CampusesDirectoryPage />;
+      case 'sertifikat':
+        return <CertificatePage />;
+      case 'testimoni':
+        return <TestimonialsPage />;
+      case 'grup-whatsapp':
+        return <WaGroupsPage />;
+      case 'profile':
+        return <ProfilePage />;
+      default:
+        return <DashboardPage />;
+    }
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 antialiased selection:bg-teal-500 selection:text-white">
-      <Navbar />
-      <main className="flex-1">
-        {renderParticipantPage()}
-      </main>
-      <Footer />
+    <>
+      <ParticipantLayout>{renderStudentPortalPage()}</ParticipantLayout>
       <ToastContainer />
-    </div>
+    </>
   );
 };

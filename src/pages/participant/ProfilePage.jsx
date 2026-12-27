@@ -1,227 +1,215 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { PTKIN_LIST, MAJOR_LIST } from '../../data/initialData';
-import {
-  User,
-  Mail,
-  Phone,
-  School,
-  Save,
-  ShieldCheck,
-  Trophy,
-  Award,
-  BookOpen
-} from 'lucide-react';
+import { MASTER_PRODI_TEMPLATES } from '../../data/ptkinDirectory';
+import { UserCircle, Camera, Save, Building2, GraduationCap, School, Phone } from 'lucide-react';
+
+const PRESET_AVATARS = [
+  'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&auto=format&fit=crop&q=80',
+  'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80',
+  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
+  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80'
+];
 
 export const ProfilePage = () => {
-  const { currentUser, examHistory, showToast } = useApp();
+  const { currentUser, updateUserProfile, campuses, showToast } = useApp();
 
-  const [formData, setFormData] = useState({
-    name: currentUser?.name || 'Ahmad Fauzi Rahman',
-    email: currentUser?.email || 'ahmad.fauzi@example.com',
-    phone: currentUser?.phone || '0812-3456-7890',
-    originSchool: currentUser?.originSchool || 'MAN 1 Surakarta',
-    targetPTKIN: currentUser?.targetPTKIN || PTKIN_LIST[0],
-    targetMajor: currentUser?.targetMajor || MAJOR_LIST[0]
-  });
+  const [name, setName] = useState(currentUser?.name || '');
+  const [originSchool, setOriginSchool] = useState(currentUser?.originSchool || '');
+  const [phone, setPhone] = useState(currentUser?.phone || '');
+  const [targetPTKIN, setTargetPTKIN] = useState(
+    currentUser?.targetPTKIN || campuses[0]?.name || ''
+  );
+  const [targetMajor, setTargetMajor] = useState(
+    currentUser?.targetMajor || MASTER_PRODI_TEMPLATES[0]?.name || ''
+  );
+  const [avatar, setAvatar] = useState(currentUser?.avatar || PRESET_AVATARS[0]);
 
-  const handleChange = (e) => {
-    setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
+  const handlePhotoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      showToast('Ukuran foto maksimal 2 MB agar penyimpanan tetap ringan.', 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setAvatar(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
-  const handleSave = (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    showToast('Profil dan preferensi PTKIN berhasil disimpan!', 'success');
+    updateUserProfile({
+      name: name.trim() || currentUser?.name,
+      originSchool: originSchool.trim(),
+      phone: phone.trim(),
+      targetPTKIN,
+      targetMajor,
+      avatar
+    });
   };
-
-  const totalTryouts = examHistory?.length || 0;
-  const avgScore = examHistory?.length
-    ? Math.round((examHistory.reduce((a, b) => a + (b.score || 0), 0) / examHistory.length) * 10) / 10
-    : 0;
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8 sm:py-10">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        
-        {/* Title */}
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Profil & Preferensi Peserta</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Kelola data identitas diri dan program studi PTKIN tujuan Anda
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          
-          {/* Left: Avatar Card & Stats */}
-          <div className="md:col-span-1 space-y-5">
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 text-center shadow-xs">
-              <img
-                src={currentUser?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'}
-                alt={formData.name}
-                className="w-20 h-20 rounded-2xl object-cover mx-auto ring-2 ring-teal-500/20 shadow-sm mb-3"
-              />
-              <h3 className="font-bold text-slate-900 text-sm">{formData.name}</h3>
-              <p className="text-[11px] text-slate-400 mt-0.5">{formData.email}</p>
-              <div className="mt-2.5 inline-flex items-center gap-1.5 text-[10px] font-semibold text-teal-800 bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-200">
-                <ShieldCheck className="w-3.5 h-3.5" /> Akun Terverifikasi
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-3.5">
-              <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Pencapaian Akun</h4>
-              <div className="space-y-2.5 text-xs">
-                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                  <span className="text-slate-500 flex items-center gap-1.5">
-                    <BookOpen className="w-3.5 h-3.5 text-teal-600" />
-                    Total Tryout
-                  </span>
-                  <span className="font-bold text-slate-900">{totalTryouts} Ujian</span>
-                </div>
-                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                  <span className="text-slate-500 flex items-center gap-1.5">
-                    <Award className="w-3.5 h-3.5 text-teal-600" />
-                    Nilai Rata-Rata
-                  </span>
-                  <span className="font-bold text-teal-700 font-mono">{avgScore} / 100</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500 flex items-center gap-1.5">
-                    <Trophy className="w-3.5 h-3.5 text-amber-500" />
-                    Status Leaderboard
-                  </span>
-                  <span className="font-bold text-purple-700">Top Nasional</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Form */}
-          <div className="md:col-span-2">
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs">
-              <form onSubmit={handleSave} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Nama Lengkap
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      name="name"
-                      value={formData.name}
-                      onChange={handleChange}
-                      className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                      Email
-                    </label>
-                    <div className="relative">
-                      <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleChange}
-                        className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                      Nomor Telepon
-                    </label>
-                    <div className="relative">
-                      <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        name="phone"
-                        value={formData.phone}
-                        onChange={handleChange}
-                        className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Asal Madrasah / Sekolah
-                  </label>
-                  <div className="relative">
-                    <School className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      name="originSchool"
-                      value={formData.originSchool}
-                      onChange={handleChange}
-                      className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-slate-100">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-teal-700 mb-2.5">
-                    Preferensi Seleksi Masuk PTKIN
-                  </h4>
-
-                  <div className="space-y-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Target Kampus PTKIN Pilihan
-                      </label>
-                      <select
-                        name="targetPTKIN"
-                        value={formData.targetPTKIN}
-                        onChange={handleChange}
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
-                      >
-                        {PTKIN_LIST.map((p, idx) => (
-                          <option key={idx} value={p}>{p}</option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Program Studi Pilihan
-                      </label>
-                      <select
-                        name="targetMajor"
-                        value={formData.targetMajor}
-                        onChange={handleChange}
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
-                      >
-                        {MAJOR_LIST.map((m, idx) => (
-                          <option key={idx} value={m}>{m}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-3 flex items-center justify-end">
-                  <button
-                    type="submit"
-                    className="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Save className="w-3.5 h-3.5" />
-                    <span>Simpan Perubahan</span>
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-
-        </div>
-
+    <div className="space-y-5 max-w-4xl">
+      {/* Header */}
+      <div className="bg-white rounded-3xl p-6 border border-emerald-100 shadow-2xs">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold border border-emerald-200/70 mb-2">
+          <UserCircle className="w-3.5 h-3.5 text-emerald-600" />
+          Menu 15 • Pengaturan Akun Peserta
+        </span>
+        <h2 className="text-xl sm:text-2xl font-black text-slate-900">Profil Saya</h2>
+        <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          Ubah nama lengkap, foto profil, asal sekolah, serta target kampus PTKIN dan program studi yang akan tercetak otomatis pada Sertifikat & Ranking Nasional.
+        </p>
       </div>
+
+      {/* Form Card */}
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white rounded-3xl p-6 sm:p-8 border border-emerald-100 shadow-2xs space-y-6"
+      >
+        {/* Photo & Avatar Picker */}
+        <div className="flex flex-col sm:flex-row items-center gap-5 pb-6 border-b border-slate-100">
+          <div className="relative">
+            <img
+              src={avatar}
+              alt={name}
+              className="w-24 h-24 rounded-full object-cover ring-4 ring-emerald-500/25"
+            />
+            <label className="absolute bottom-0 right-0 p-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white shadow-md cursor-pointer">
+              <Camera className="w-4 h-4" />
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoUpload}
+                className="hidden"
+              />
+            </label>
+          </div>
+
+          <div className="text-center sm:text-left space-y-2">
+            <p className="text-sm font-black text-slate-900">Foto Profil Peserta</p>
+            <p className="text-xs text-slate-500">
+              Klik ikon kamera untuk unggah foto dari perangkat Anda, atau pilih avatar di bawah:
+            </p>
+            <div className="flex items-center justify-center sm:justify-start gap-2 pt-1">
+              {PRESET_AVATARS.map((url, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setAvatar(url)}
+                  className={`w-9 h-9 rounded-full overflow-hidden border-2 transition-all cursor-pointer ${
+                    avatar === url ? 'border-emerald-600 scale-110' : 'border-transparent opacity-75'
+                  }`}
+                >
+                  <img src={url} alt={`Avatar ${idx + 1}`} className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Inputs */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+              Nama Lengkap (Tercetak di Sertifikat)
+            </label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+              <span className="inline-flex items-center gap-1">
+                <School className="w-3.5 h-3.5 text-emerald-600" /> Asal Sekolah / Madrasah
+              </span>
+            </label>
+            <input
+              type="text"
+              value={originSchool}
+              onChange={(e) => setOriginSchool(e.target.value)}
+              placeholder="Contoh: MAN 1 Jakarta"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+              <span className="inline-flex items-center gap-1">
+                <Phone className="w-3.5 h-3.5 text-emerald-600" /> Nomor WhatsApp Aktif
+              </span>
+            </label>
+            <input
+              type="text"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="08xxxxxxxxxx"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+              <span className="inline-flex items-center gap-1">
+                <Building2 className="w-3.5 h-3.5 text-emerald-600" /> Target Kampus PTKIN (59 PTKIN)
+              </span>
+            </label>
+            <select
+              value={targetPTKIN}
+              onChange={(e) => setTargetPTKIN(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+            >
+              {campuses.map((c) => (
+                <option key={c.code} value={c.name}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+              <span className="inline-flex items-center gap-1">
+                <GraduationCap className="w-3.5 h-3.5 text-emerald-600" /> Target Jurusan / Program Studi
+              </span>
+            </label>
+            <input
+              type="text"
+              list="prodi-suggestions"
+              value={targetMajor}
+              onChange={(e) => setTargetMajor(e.target.value)}
+              placeholder="Ketik atau pilih program studi tujuan..."
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+              required
+            />
+            <datalist id="prodi-suggestions">
+              {MASTER_PRODI_TEMPLATES.map((tpl, i) => (
+                <option key={i} value={tpl.name} />
+              ))}
+            </datalist>
+          </div>
+        </div>
+
+        <div className="pt-2">
+          <button
+            type="submit"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-md cursor-pointer"
+          >
+            <Save className="w-4 h-4" />
+            <span>Simpan Perubahan Profil</span>
+          </button>
+        </div>
+      </form>
     </div>
   );
 };

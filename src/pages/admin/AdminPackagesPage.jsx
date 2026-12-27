@@ -2,435 +2,413 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Modal } from '../../components/common/Modal';
 import {
-  Package,
   Plus,
-  Search,
-  Edit2,
+  Edit3,
   Trash2,
-  Clock,
-  BookOpen,
-  DollarSign,
-  AlertTriangle,
-  Calendar,
-  CheckCircle2
+  Lock,
+  Unlock,
+  Eye,
+  EyeOff
 } from 'lucide-react';
+
+const EMPTY_FORM = {
+  id: '',
+  category: 'tryout',
+  name: '',
+  description: '',
+  questionCount: 50,
+  durationMinutes: 100,
+  passingScore: 70,
+  isLocked: false,
+  hasFreeOption: true,
+  freeRequirements:
+    'Follow IG @info.umptkin, share poster ke 3 grup belajar WA, lalu kirim bukti ke WA Admin.',
+  freeWaMessage: '',
+  hasPaidOption: true,
+  paidPrice: 10000,
+  paidWaMessage: '',
+  accessCode: 'UMPTKIN2027',
+  allowDirectDemo: false,
+  discussionPublished: false,
+  rankingPublished: false,
+  certificateEnabled: true
+};
 
 export const AdminPackagesPage = () => {
   const {
     packages,
     adminAddPackage,
     adminUpdatePackage,
-    adminDeletePackage
+    adminDeletePackage,
+    adminTogglePackageLock,
+    adminToggleDiscussion,
+    adminToggleRanking
   } = useApp();
 
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [tab, setTab] = useState('all'); // all | tryout | simulasi
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(EMPTY_FORM);
 
-  const [isFormModalOpen, setIsFormModalOpen] = useState(false);
-  const [editingPackage, setEditingPackage] = useState(null);
-  const [deletingPackage, setDeletingPackage] = useState(null);
+  const visible = packages.filter((p) => (tab === 'all' ? true : p.category === tab));
 
-  const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    questionCount: 20,
-    durationMinutes: 30,
-    passingScore: 70,
-    price: 0,
-    badge: 'Reguler',
-    status: 'Aktif',
-    startDate: '2025-01-01',
-    endDate: '2025-12-31'
-  });
-
-  const openAddModal = () => {
-    setEditingPackage(null);
-    setFormData({
-      name: '',
-      description: '',
-      questionCount: 20,
-      durationMinutes: 30,
-      passingScore: 70,
-      price: 0,
-      badge: 'Reguler',
-      status: 'Aktif',
-      startDate: '2025-01-01',
-      endDate: '2025-12-31'
-    });
-    setIsFormModalOpen(true);
+  const openCreate = (defaultCat = 'tryout') => {
+    setEditing(null);
+    setForm({ ...EMPTY_FORM, category: defaultCat });
+    setModalOpen(true);
   };
 
-  const openEditModal = (pkg) => {
-    setEditingPackage(pkg);
-    setFormData({
-      name: pkg.name,
-      description: pkg.description,
-      questionCount: pkg.questionCount,
-      durationMinutes: pkg.durationMinutes,
-      passingScore: pkg.passingScore ?? 70,
-      price: pkg.price,
-      badge: pkg.badge || 'Reguler',
-      status: pkg.status || 'Aktif',
-      startDate: pkg.startDate || '2025-01-01',
-      endDate: pkg.endDate || '2025-12-31'
-    });
-    setIsFormModalOpen(true);
+  const openEdit = (pkg) => {
+    setEditing(pkg);
+    setForm({ ...EMPTY_FORM, ...pkg });
+    setModalOpen(true);
   };
 
-  const handleFormSubmit = (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    if (editingPackage) {
-      adminUpdatePackage({
-        ...editingPackage,
-        ...formData,
-        passingScore: Number(formData.passingScore ?? 70),
-        isFree: Number(formData.price) === 0
-      });
+    if (editing) {
+      adminUpdatePackage(form);
     } else {
-      adminAddPackage(formData);
+      adminAddPackage(form);
     }
-    setIsFormModalOpen(false);
+    setModalOpen(false);
   };
-
-  const handleDeleteConfirm = () => {
-    if (deletingPackage) {
-      adminDeletePackage(deletingPackage.id);
-      setDeletingPackage(null);
-    }
-  };
-
-  const filtered = packages.filter(pkg => {
-    const matchesSearch =
-      pkg.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      pkg.id.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === 'all' || pkg.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
 
   return (
-    <div className="p-6 sm:p-8 space-y-6 max-w-7xl mx-auto">
-      
-      {/* Header & Add Button */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div className="p-5 sm:p-8 space-y-6 bg-[#F0FDF4]/60 min-h-screen">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-            <Package className="w-6 h-6 text-teal-600" />
-            <span>Kelola Paket Tryout UMPTKIN</span>
+          <h1 className="text-2xl font-black text-slate-900">
+            Kelola Paket Tryout (1–5) & Simulasi (1–2)
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Atur konfigurasi paket simulasi, durasi hitung mundur, tarif harga, dan periode akses
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Atur status Kunci/Coming Soon, syarat jalur Gratis WA, harga jalur Berbayar WA, Kode Akses, Pembahasan, Ranking, dan Sertifikat.
           </p>
         </div>
-
         <button
-          onClick={openAddModal}
-          className="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-xl shadow-md shadow-teal-600/20 transition-all flex items-center gap-2 cursor-pointer"
+          type="button"
+          onClick={() => openCreate(tab === 'simulasi' ? 'simulasi' : 'tryout')}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-xs cursor-pointer w-fit"
         >
           <Plus className="w-4 h-4" />
-          <span>Buat Paket Baru</span>
+          <span>Tambah Paket Baru</span>
         </button>
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Cari nama paket tryout..."
-            className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-teal-500/20 text-slate-800"
-          />
-        </div>
-
-        <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+      {/* Category Filter */}
+      <div className="flex flex-wrap gap-2">
+        {[
+          { id: 'all', label: `Semua Paket (${packages.length})` },
+          { id: 'tryout', label: 'Paket Tryout' },
+          { id: 'simulasi', label: 'Paket Simulasi' }
+        ].map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTab(t.id)}
+            className={`px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
+              tab === t.id
+                ? 'bg-emerald-700 text-white'
+                : 'bg-white text-slate-700 border border-emerald-100 hover:bg-emerald-50'
+            }`}
           >
-            <option value="all">Semua Status</option>
-            <option value="Aktif">Status Aktif</option>
-            <option value="Nonaktif">Status Nonaktif</option>
-          </select>
-          <span className="text-xs text-slate-500 font-semibold">
-            Total: <strong>{filtered.length}</strong> Paket
-          </span>
-        </div>
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      {/* Packages Table */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-slate-400 font-semibold uppercase tracking-wider text-[10px]">
-                <th className="py-3.5 pl-6 w-24">ID</th>
-                <th className="py-3.5">Nama & Deskripsi Paket</th>
-                <th className="py-3.5 text-center">Soal / Durasi</th>
-                <th className="py-3.5 text-center">Harga (Rp)</th>
-                <th className="py-3.5 text-center">Status</th>
-                <th className="py-3.5 pr-6 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filtered.map(pkg => (
-                <tr key={pkg.id} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="py-4 pl-6 font-mono font-bold text-slate-700">
-                    {pkg.id}
-                  </td>
+      {/* Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {visible.map((pkg) => (
+          <div
+            key={pkg.id}
+            className="bg-white rounded-3xl p-6 border border-emerald-100 shadow-2xs flex flex-col justify-between space-y-4"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 text-[11px] font-extrabold uppercase">
+                  {pkg.category} • ID: {pkg.id}
+                </span>
+                <span className="text-xs font-mono font-bold text-slate-500">
+                  Kode Akses: <b className="text-emerald-800">{pkg.accessCode}</b>
+                </span>
+              </div>
 
-                  <td className="py-4">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-slate-900">{pkg.name}</span>
-                      {pkg.badge && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">
-                          {pkg.badge}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5 max-w-md">
-                      {pkg.description}
-                    </p>
-                  </td>
+              <h3 className="text-lg font-black text-slate-900">{pkg.name}</h3>
+              <p className="text-xs text-slate-500 mt-1">{pkg.description}</p>
 
-                  <td className="py-4 text-center">
-                    <span className="font-medium text-slate-700 block">
-                      {pkg.questionCount} Soal • {pkg.durationMinutes} Menit
-                    </span>
-                    <span className="text-[10px] text-teal-700 font-semibold">
-                      Batas Lulus: {pkg.passingScore ?? 70}
-                    </span>
-                  </td>
+              <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-bold text-slate-600">
+                <span className="px-2.5 py-1 rounded-lg bg-slate-100">
+                  {pkg.questionCount} Soal • {pkg.durationMinutes} Menit
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-slate-100">
+                  Passing Grade: {pkg.passingScore}
+                </span>
+                {pkg.hasPaidOption && (
+                  <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800">
+                    Berbayar: Rp{Number(pkg.paidPrice || 10000).toLocaleString('id-ID')}
+                  </span>
+                )}
+              </div>
 
-                  <td className="py-4 text-center font-mono font-bold">
-                    {pkg.isFree ? (
-                      <span className="text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
-                        Gratis
-                      </span>
-                    ) : (
-                      <span className="text-slate-900">
-                        Rp {pkg.price.toLocaleString('id-ID')}
-                      </span>
-                    )}
-                  </td>
+              {/* Quick Switches */}
+              <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => adminTogglePackageLock(pkg.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-extrabold cursor-pointer ${
+                    pkg.isLocked
+                      ? 'bg-slate-200 text-slate-700'
+                      : 'bg-emerald-600 text-white'
+                  }`}
+                >
+                  {pkg.isLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                  <span>{pkg.isLocked ? 'Coming Soon (Kunci)' : 'Aktif (Dibuka)'}</span>
+                </button>
 
-                  <td className="py-4 text-center">
-                    <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${
-                      pkg.status === 'Aktif'
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : 'bg-slate-100 text-slate-600'
-                    }`}>
-                      {pkg.status || 'Aktif'}
-                    </span>
-                  </td>
+                <button
+                  type="button"
+                  onClick={() => adminToggleDiscussion(pkg.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-extrabold cursor-pointer ${
+                    pkg.discussionPublished
+                      ? 'bg-emerald-100 text-emerald-900'
+                      : 'bg-amber-50 text-amber-800'
+                  }`}
+                >
+                  {pkg.discussionPublished ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                  <span>Pembahasan: {pkg.discussionPublished ? 'Publik' : 'Dikunci'}</span>
+                </button>
 
-                  <td className="py-4 pr-6 text-right">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <button
-                        onClick={() => openEditModal(pkg)}
-                        className="p-1.5 rounded-lg text-teal-600 hover:text-teal-800 hover:bg-teal-50 transition-colors"
-                        title="Edit Paket"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => setDeletingPackage(pkg)}
-                        className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors"
-                        title="Hapus Paket"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                <button
+                  type="button"
+                  onClick={() => adminToggleRanking(pkg.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-extrabold cursor-pointer ${
+                    pkg.rankingPublished
+                      ? 'bg-emerald-100 text-emerald-900'
+                      : 'bg-amber-50 text-amber-800'
+                  }`}
+                >
+                  {pkg.rankingPublished ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                  <span>Ranking: {pkg.rankingPublished ? 'Tampil' : 'Sembunyi'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => openEdit(pkg)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-extrabold cursor-pointer"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>Edit Lengkap</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => adminDeletePackage(pkg.id)}
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        ))}
       </div>
 
-      {/* MODAL TAMBAH / EDIT PAKET */}
+      {/* Add/Edit Modal */}
       <Modal
-        isOpen={isFormModalOpen}
-        onClose={() => setIsFormModalOpen(false)}
-        title={editingPackage ? `Edit Paket (${editingPackage.id})` : 'Buat Paket Tryout Baru'}
-        maxWidth="max-w-xl"
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editing ? `Edit ${editing.name}` : 'Tambah Paket Tryout / Simulasi Baru'}
+        maxWidth="max-w-2xl"
       >
-        <form onSubmit={handleFormSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Nama Paket Tryout
-            </label>
-            <input
-              type="text"
-              required
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="Contoh: Tryout UMPTKIN Ramadhan Akbar"
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
-            />
+        <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">Kategori Menu</label>
+              <select
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-semibold"
+              >
+                <option value="tryout">Paket Tryout</option>
+                <option value="simulasi">Paket Simulasi</option>
+              </select>
+            </div>
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">Nama Paket</label>
+              <input
+                type="text"
+                required
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="Contoh: Tryout 6 UMPTKIN 2027"
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
+              />
+            </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Deskripsi Singkat
-            </label>
+            <label className="font-bold text-slate-700 block mb-1">Deskripsi Paket</label>
             <textarea
-              required
               rows={2}
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Jelaskan sasaran dan keunggulan paket ini..."
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
             />
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Jumlah Soal
-              </label>
+              <label className="font-bold text-slate-700 block mb-1">Jumlah Soal</label>
               <input
                 type="number"
-                required
-                min={5}
-                max={200}
-                value={formData.questionCount}
-                onChange={(e) => setFormData({ ...formData, questionCount: e.target.value })}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none"
+                value={form.questionCount}
+                onChange={(e) => setForm({ ...form, questionCount: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
               />
             </div>
-
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Durasi (Menit)
-              </label>
+              <label className="font-bold text-slate-700 block mb-1">Durasi (Menit)</label>
               <input
                 type="number"
-                required
-                min={10}
-                max={180}
-                value={formData.durationMinutes}
-                onChange={(e) => setFormData({ ...formData, durationMinutes: e.target.value })}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none"
+                value={form.durationMinutes}
+                onChange={(e) => setForm({ ...form, durationMinutes: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
               />
             </div>
-
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Batas Lulus (0-100)
-              </label>
+              <label className="font-bold text-slate-700 block mb-1">Passing Grade</label>
               <input
                 type="number"
-                required
-                min={1}
-                max={100}
-                value={formData.passingScore}
-                onChange={(e) => setFormData({ ...formData, passingScore: e.target.value })}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none"
+                value={form.passingScore}
+                onChange={(e) => setForm({ ...form, passingScore: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
               />
             </div>
-
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Harga (Rp, 0 = Gratis)
-              </label>
-              <input
-                type="number"
-                required
-                min={0}
-                step={5000}
-                value={formData.price}
-                onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Label / Badge
-              </label>
+              <label className="font-bold text-slate-700 block mb-1">Kode Akses Ujian</label>
               <input
                 type="text"
-                value={formData.badge}
-                onChange={(e) => setFormData({ ...formData, badge: e.target.value })}
-                placeholder="Misal: Terpopuler, Eksklusif, Gratis"
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800"
+                value={form.accessCode}
+                onChange={(e) => setForm({ ...form, accessCode: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono"
               />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Status Paket
-              </label>
-              <select
-                value={formData.status}
-                onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800"
-              >
-                <option value="Aktif">Aktif (Dapat diakses peserta)</option>
-                <option value="Nonaktif">Nonaktif (Disembunyikan)</option>
-              </select>
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-3">
+          {/* WA Free & Paid Options */}
+          <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+            <label className="flex items-center gap-2 font-extrabold text-emerald-900">
+              <input
+                type="checkbox"
+                checked={form.hasFreeOption}
+                onChange={(e) => setForm({ ...form, hasFreeOption: e.target.checked })}
+              />
+              <span>Aktifkan Jalur Gratis via WhatsApp (Ada Syarat)</span>
+            </label>
+            {form.hasFreeOption && (
+              <>
+                <textarea
+                  rows={2}
+                  value={form.freeRequirements}
+                  onChange={(e) => setForm({ ...form, freeRequirements: e.target.value })}
+                  placeholder="Tulis syarat pendaftaran gratis..."
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-emerald-200"
+                />
+                <input
+                  type="text"
+                  value={form.freeWaMessage}
+                  onChange={(e) => setForm({ ...form, freeWaMessage: e.target.value })}
+                  placeholder="Pesan otomatis WhatsApp jalur Gratis..."
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-emerald-200"
+                />
+              </>
+            )}
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-2.5">
+            <label className="flex items-center gap-2 font-extrabold text-amber-950">
+              <input
+                type="checkbox"
+                checked={form.hasPaidOption}
+                onChange={(e) => setForm({ ...form, hasPaidOption: e.target.checked })}
+              />
+              <span>Aktifkan Jalur Berbayar via WhatsApp (Tanpa Syarat)</span>
+            </label>
+            {form.hasPaidOption && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="number"
+                  value={form.paidPrice}
+                  onChange={(e) => setForm({ ...form, paidPrice: Number(e.target.value) })}
+                  placeholder="Harga (mis. 10000)"
+                  className="px-3 py-2 rounded-xl bg-white border border-amber-200 font-bold"
+                />
+                <input
+                  type="text"
+                  value={form.paidWaMessage}
+                  onChange={(e) => setForm({ ...form, paidWaMessage: e.target.value })}
+                  placeholder="Pesan otomatis WhatsApp jalur Berbayar..."
+                  className="sm:col-span-2 px-3 py-2 rounded-xl bg-white border border-amber-200"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Toggles */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <label className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold">
+              <input
+                type="checkbox"
+                checked={form.isLocked}
+                onChange={(e) => setForm({ ...form, isLocked: e.target.checked })}
+              />
+              <span>Kunci Paket (Coming Soon)</span>
+            </label>
+            <label className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold">
+              <input
+                type="checkbox"
+                checked={form.allowDirectDemo}
+                onChange={(e) => setForm({ ...form, allowDirectDemo: e.target.checked })}
+              />
+              <span>Izinkan Mulai Langsung Tanpa Kode</span>
+            </label>
+            <label className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold">
+              <input
+                type="checkbox"
+                checked={form.discussionPublished}
+                onChange={(e) => setForm({ ...form, discussionPublished: e.target.checked })}
+              />
+              <span>Publikasikan Pembahasan</span>
+            </label>
+            <label className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 font-bold">
+              <input
+                type="checkbox"
+                checked={form.rankingPublished}
+                onChange={(e) => setForm({ ...form, rankingPublished: e.target.checked })}
+              />
+              <span>Tampilkan Ranking Nasional</span>
+            </label>
+          </div>
+
+          <div className="pt-2 flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setIsFormModalOpen(false)}
-              className="px-4 py-2 border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold"
+              onClick={() => setModalOpen(false)}
+              className="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold cursor-pointer"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold shadow-md"
+              className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold cursor-pointer"
             >
-              {editingPackage ? 'Perbarui Paket' : 'Simpan Paket Baru'}
+              Simpan Paket
             </button>
           </div>
         </form>
       </Modal>
-
-      {/* MODAL KONFIRMASI HAPUS PAKET */}
-      <Modal
-        isOpen={!!deletingPackage}
-        onClose={() => setDeletingPackage(null)}
-        title="Hapus Paket Tryout"
-        maxWidth="max-w-md"
-      >
-        <div className="space-y-4">
-          <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-            <div className="text-xs text-rose-950">
-              <p className="font-bold">Apakah Anda yakin ingin menghapus paket ini?</p>
-              <p className="mt-1 font-semibold">{deletingPackage?.name}</p>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setDeletingPackage(null)}
-              className="px-4 py-2 border border-slate-200 rounded-xl text-slate-700 text-xs font-semibold hover:bg-slate-50"
-            >
-              Batal
-            </button>
-            <button
-              type="button"
-              onClick={handleDeleteConfirm}
-              className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-sm transition-colors"
-            >
-              Ya, Hapus Paket
-            </button>
-          </div>
-        </div>
-      </Modal>
-
     </div>
   );
 };
