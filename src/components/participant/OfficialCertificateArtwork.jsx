@@ -1,0 +1,858 @@
+import React, { useMemo } from 'react';
+
+/**
+ * Generates a deterministic 13x13 QR-like verification matrix from the certificate serial
+ * so each certificate carries a unique visual verification code.
+ */
+const buildVerificationMatrix = (serial = 'CERT-UMPTKIN27') => {
+  const size = 13;
+  const grid = Array.from({ length: size }, () => Array(size).fill(false));
+
+  const drawFinder = (ox, oy) => {
+    for (let y = 0; y < 4; y++) {
+      for (let x = 0; x < 4; x++) {
+        const border = x === 0 || x === 3 || y === 0 || y === 3;
+        const center = x >= 1 && x <= 2 && y >= 1 && y <= 2;
+        grid[oy + y][ox + x] = border || center;
+      }
+    }
+  };
+
+  drawFinder(0, 0);
+  drawFinder(size - 4, 0);
+  drawFinder(0, size - 4);
+
+  let seed = 2166136261;
+  for (let i = 0; i < serial.length; i++) {
+    seed ^= serial.charCodeAt(i);
+    seed = Math.imul(seed, 16777619);
+  }
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const inFinder =
+        (x < 5 && y < 5) || (x >= size - 5 && y < 5) || (x < 5 && y >= size - 5);
+      if (inFinder) continue;
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+      grid[y][x] = (seed & 3) !== 0;
+    }
+  }
+  return grid;
+};
+
+const getPredicateLabel = (score, isPassed) => {
+  const s = Number(score || 0);
+  if (s >= 85) return 'PREDIKAT: SANGAT MEMUASKAN (UNGGUL)';
+  if (s >= 75) return 'PREDIKAT: MEMUASKAN (LULUS)';
+  if (isPassed) return 'PREDIKAT: BAIK (LULUS AMBANG BATAS)';
+  return 'PREDIKAT: PESERTA TERVERIFIKASI';
+};
+
+/**
+ * Masterpiece A4-Landscape SVG Certificate (1600 x 1131).
+ * Used BOTH for the live interactive preview AND direct 2400x1697 Ultra-HD PNG export.
+ */
+export const OfficialCertificateArtwork = ({
+  result,
+  brandName = 'INFO UMPTKIN 2027',
+  founderName = 'Lenny Agustin, S. Pd.',
+  founderRole = 'Founder & Direktur Akademik INFO UMPTKIN',
+  rankInfo = { rank: 1, total: 10 },
+  rankingPublished = true,
+  logoDataUri = '',
+  svgRef = null,
+  className = 'w-full h-auto'
+}) => {
+  const serial = result?.certificateSerial || 'CERT-UMPTKIN27-TO1-8804';
+  const qrMatrix = useMemo(() => buildVerificationMatrix(serial), [serial]);
+
+  const subtests = useMemo(() => {
+    const entries = Object.entries(result?.subtestScores || {});
+    if (entries.length > 0) return entries.slice(0, 4);
+    return [
+      ['Penalaran Akademik', { correct: 9, total: 10, score: 90 }],
+      ['Penalaran Matematika', { correct: 8, total: 10, score: 80 }],
+      ['Literasi Membaca', { correct: 13, total: 15, score: 87 }],
+      ['Literasi Ajaran Islam', { correct: 14, total: 15, score: 93 }]
+    ];
+  }, [result]);
+
+  // 28-point serrated gold sunburst medal polygon around (800, 950)
+  const goldSealPoints = useMemo(() => {
+    const pts = [];
+    const spikes = 28;
+    const cx = 800;
+    const cy = 948;
+    for (let i = 0; i < spikes * 2; i++) {
+      const r = i % 2 === 0 ? 74 : 65;
+      const angle = (i * Math.PI) / spikes;
+      pts.push(`${(cx + r * Math.cos(angle)).toFixed(1)},${(cy + r * Math.sin(angle)).toFixed(1)}`);
+    }
+    return pts.join(' ');
+  }, []);
+
+  const renderCornerRosette = (cx, cy) => (
+    <g key={`${cx}-${cy}`} transform={`translate(${cx}, ${cy})`}>
+      <circle r="28" fill="#064E3B" stroke="url(#cert-gold)" strokeWidth="2.5" />
+      {/* 8-Pointed Islamic Rub el Hizb Star (2 overlapping squares) */}
+      <rect
+        x="-14"
+        y="-14"
+        width="28"
+        height="28"
+        fill="none"
+        stroke="url(#cert-gold)"
+        strokeWidth="2"
+      />
+      <rect
+        x="-14"
+        y="-14"
+        width="28"
+        height="28"
+        transform="rotate(45)"
+        fill="#059669"
+        fillOpacity="0.35"
+        stroke="url(#cert-gold)"
+        strokeWidth="2"
+      />
+      <circle r="6.5" fill="url(#cert-gold)" />
+      <circle r="2.8" fill="#064E3B" />
+    </g>
+  );
+
+  const studentName = result?.studentName || 'Siti Aisyah Putri';
+  const scoreFormatted = String(Number(result?.score ?? 88).toFixed(1)).replace('.', ',');
+  const predicateText = getPredicateLabel(result?.score, result?.isPassed);
+
+  return (
+    <svg
+      ref={svgRef}
+      viewBox="0 0 1600 1131"
+      className={className}
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <defs>
+        {/* Luxury Parchment Ivory-Mint Paper Gradient */}
+        <radialGradient id="cert-paper" cx="50%" cy="46%" r="65%">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="58%" stopColor="#FAFDF9" />
+          <stop offset="100%" stopColor="#ECFDF5" />
+        </radialGradient>
+
+        {/* Deep Royal Emerald Gradient */}
+        <linearGradient id="cert-emerald" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#065F46" />
+          <stop offset="50%" stopColor="#064E3B" />
+          <stop offset="100%" stopColor="#022C22" />
+        </linearGradient>
+
+        {/* Metallic Royal Gold Foil Gradient */}
+        <linearGradient id="cert-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#B45309" />
+          <stop offset="28%" stopColor="#F59E0B" />
+          <stop offset="52%" stopColor="#FEF08A" />
+          <stop offset="76%" stopColor="#D97706" />
+          <stop offset="100%" stopColor="#92400E" />
+        </linearGradient>
+
+        <linearGradient id="cert-gold-soft" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#FEF3C7" />
+          <stop offset="50%" stopColor="#FDE68A" />
+          <stop offset="100%" stopColor="#FEF3C7" />
+        </linearGradient>
+
+        {/* Subtle Islamic 8-Pointed Geometric Guilloche Tile Pattern */}
+        <pattern id="cert-guilloche" width="80" height="80" patternUnits="userSpaceOnUse">
+          <g fill="none" stroke="#059669" strokeWidth="0.8" opacity="0.065">
+            <rect x="16" y="16" width="48" height="48" />
+            <rect x="16" y="16" width="48" height="48" transform="rotate(45 40 40)" />
+            <circle cx="40" cy="40" r="10" />
+          </g>
+        </pattern>
+      </defs>
+
+      {/* 1. OUTER ROYAL EMERALD MATTE & PAPER BASE */}
+      <rect width="1600" height="1131" fill="url(#cert-emerald)" />
+      <rect
+        x="34"
+        y="34"
+        width="1532"
+        height="1063"
+        rx="14"
+        fill="url(#cert-paper)"
+        stroke="url(#cert-gold)"
+        strokeWidth="4"
+      />
+      <rect x="38" y="38" width="1524" height="1055" rx="12" fill="url(#cert-guilloche)" />
+
+      {/* Decorative Corner Emerald Triangles */}
+      <polygon points="34,34 150,34 34,150" fill="url(#cert-emerald)" />
+      <polygon points="1566,34 1450,34 1566,150" fill="url(#cert-emerald)" />
+      <polygon points="34,1097 150,1097 34,981" fill="url(#cert-emerald)" />
+      <polygon points="1566,1097 1450,1097 1566,981" fill="url(#cert-emerald)" />
+
+      {/* Inner Double Gold & Emerald Filigree Borders */}
+      <rect
+        x="56"
+        y="56"
+        width="1488"
+        height="1019"
+        rx="8"
+        fill="none"
+        stroke="url(#cert-gold)"
+        strokeWidth="2.5"
+      />
+      <rect
+        x="68"
+        y="68"
+        width="1464"
+        height="995"
+        rx="4"
+        fill="none"
+        stroke="#065F46"
+        strokeWidth="1.2"
+        strokeDasharray="10 5"
+        opacity="0.55"
+      />
+      <rect
+        x="76"
+        y="76"
+        width="1448"
+        height="979"
+        rx="4"
+        fill="none"
+        stroke="url(#cert-gold)"
+        strokeWidth="1.2"
+      />
+
+      {/* 4 Islamic Rub el Hizb Corner Medallions */}
+      {renderCornerRosette(82, 82)}
+      {renderCornerRosette(1518, 82)}
+      {renderCornerRosette(82, 1049)}
+      {renderCornerRosette(1518, 1049)}
+
+      {/* 2. SUBTLE CENTER MOSQUE WATERMARK & ANTI-FORGERY MICROTEXT */}
+      <g opacity="0.038" fill="#064E3B" transform="translate(590, 340) scale(1.35)">
+        <path d="M50,250 L50,115 L58,95 L66,115 L66,250 Z" />
+        <path d="M254,250 L254,115 L262,95 L270,115 L270,250 Z" />
+        <path d="M105,175 C98,128 134,98 160,76 C186,98 222,128 215,175 Z" />
+        <rect x="78" y="175" width="164" height="75" rx="4" />
+      </g>
+
+      {/* Diagonal Anti-Abuse Security Micro-Watermark */}
+      <g
+        transform="translate(800, 565) rotate(-18)"
+        fill="#065F46"
+        opacity="0.038"
+        fontFamily="monospace"
+        fontWeight="bold"
+        fontSize="19"
+        textAnchor="middle"
+      >
+        {[-360, -240, -120, 0, 120, 240, 360].map((dy) => (
+          <text key={dy} x="0" y={dy}>
+            {`${serial}  •  ${studentName.toUpperCase()}  •  SKOR ${scoreFormatted}  •  ${brandName}  •  ${serial}`}
+          </text>
+        ))}
+      </g>
+
+      {/* 3. TOP ROYAL HEADER CREST & INSTITUTION TITLE */}
+      {/* Top Gold-Trimmed Emerald Arch Banner */}
+      <path
+        d="M460,56 L1140,56 L1108,106 C1102,115 1092,120 1080,120 L520,120 C508,120 498,115 492,106 Z"
+        fill="url(#cert-emerald)"
+        stroke="url(#cert-gold)"
+        strokeWidth="2.5"
+      />
+      <text
+        x="800"
+        y="86"
+        textAnchor="middle"
+        fill="#FEF08A"
+        fontFamily="sans-serif"
+        fontWeight="800"
+        fontSize="15"
+        letterSpacing="4"
+      >
+        LEMBAGA SIMULASI &amp; BIMBINGAN SELEKSI PTKIN
+      </text>
+      <text
+        x="800"
+        y="108"
+        textAnchor="middle"
+        fill="#A7F3D0"
+        fontFamily="sans-serif"
+        fontWeight="700"
+        fontSize="12"
+        letterSpacing="2.5"
+      >
+        COMPUTER-BASED TEST • STANDAR RESMI SSE KEMENAG RI
+      </text>
+
+      {/* Logo Medallion Emblem */}
+      <g transform="translate(800, 174)">
+        {/* Flanking Golden Wings */}
+        <path
+          d="M-155,0 L-58,0 M-130,-8 L-62,-8 M-110,8 L-62,8"
+          stroke="url(#cert-gold)"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M58,0 L155,0 M62,-8 L130,-8 M62,8 L110,8"
+          stroke="url(#cert-gold)"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <circle r="42" fill="#FFFFFF" stroke="url(#cert-gold)" strokeWidth="3.5" />
+        <circle r="36" fill="none" stroke="#065F46" strokeWidth="1.2" />
+        {logoDataUri ? (
+          <image
+            href={logoDataUri}
+            x="-29"
+            y="-29"
+            width="58"
+            height="58"
+            preserveAspectRatio="xMidYMid contain"
+          />
+        ) : (
+          <g fill="#065F46" textAnchor="middle">
+            <path d="M-16,10 C-18,-6 -6,-15 0,-22 C6,-15 18,-6 16,10 Z" fill="#059669" />
+            <rect x="-20" y="10" width="40" height="8" rx="2" />
+          </g>
+        )}
+      </g>
+
+      {/* Main Certificate Display Title */}
+      <text
+        x="800"
+        y="272"
+        textAnchor="middle"
+        fill="#022C22"
+        fontFamily="Georgia, 'Times New Roman', serif"
+        fontWeight="bold"
+        fontSize="54"
+        letterSpacing="3"
+      >
+        SERTIFIKAT PENCAPAIAN
+      </text>
+
+      {/* Serial Number Gold Pill */}
+      <rect
+        x="555"
+        y="290"
+        width="490"
+        height="34"
+        rx="17"
+        fill="url(#cert-gold-soft)"
+        stroke="#D97706"
+        strokeWidth="1.4"
+      />
+      <text
+        x="800"
+        y="312"
+        textAnchor="middle"
+        fill="#78350F"
+        fontFamily="monospace"
+        fontWeight="bold"
+        fontSize="15.5"
+        letterSpacing="1.2"
+      >
+        {`NO. REGISTRASI RESMI: ${serial}`}
+      </text>
+
+      {/* 4. RECIPIENT NAME & TARGET CAMPUS / PRODI */}
+      <text
+        x="800"
+        y="362"
+        textAnchor="middle"
+        fill="#475569"
+        fontFamily="Georgia, serif"
+        fontStyle="italic"
+        fontSize="20"
+      >
+        Diberikan secara resmi sebagai bukti capaian evaluasi akademik kepada:
+      </text>
+
+      {/* Locked Participant Name */}
+      <text
+        x="800"
+        y="424"
+        textAnchor="middle"
+        fill="#064E3B"
+        fontFamily="Georgia, 'Times New Roman', serif"
+        fontWeight="bold"
+        fontSize="50"
+      >
+        {studentName}
+      </text>
+
+      {/* Ornate Gold-Emerald Divider under Name */}
+      <line x1="360" y1="442" x2="774" y2="442" stroke="url(#cert-gold)" strokeWidth="2" />
+      <polygon points="800,434 810,442 800,450 790,442" fill="#065F46" stroke="url(#cert-gold)" strokeWidth="1.5" />
+      <line x1="826" y1="442" x2="1240" y2="442" stroke="url(#cert-gold)" strokeWidth="2" />
+
+      <text
+        x="800"
+        y="472"
+        textAnchor="middle"
+        fill="#475569"
+        fontFamily="sans-serif"
+        fontWeight="700"
+        fontSize="16.5"
+      >
+        {`Asal Sekolah / Madrasah: ${result?.studentSchool || 'MAN 1 Jakarta'}`}
+      </text>
+
+      {/* Target PTKIN & Target Program Studi Dual Badge Card */}
+      <rect
+        x="230"
+        y="490"
+        width="1140"
+        height="72"
+        rx="14"
+        fill="#F0FDF4"
+        stroke="#A7F3D0"
+        strokeWidth="1.6"
+      />
+      <line x1="800" y1="502" x2="800" y2="550" stroke="#A7F3D0" strokeWidth="1.5" />
+
+      <text
+        x="515"
+        y="516"
+        textAnchor="middle"
+        fill="#047857"
+        fontFamily="sans-serif"
+        fontWeight="800"
+        fontSize="12"
+        letterSpacing="1.5"
+      >
+        TARGET KAMPUS PTKIN
+      </text>
+      <text
+        x="515"
+        y="544"
+        textAnchor="middle"
+        fill="#0F172A"
+        fontFamily="sans-serif"
+        fontWeight="800"
+        fontSize="19"
+      >
+        {result?.targetPTKIN || 'UIN Syarif Hidayatullah Jakarta'}
+      </text>
+
+      <text
+        x="1085"
+        y="516"
+        textAnchor="middle"
+        fill="#047857"
+        fontFamily="sans-serif"
+        fontWeight="800"
+        fontSize="12"
+        letterSpacing="1.5"
+      >
+        TARGET PROGRAM STUDI / JURUSAN
+      </text>
+      <text
+        x="1085"
+        y="544"
+        textAnchor="middle"
+        fill="#0F172A"
+        fontFamily="sans-serif"
+        fontWeight="800"
+        fontSize="19"
+      >
+        {result?.targetMajor || 'Pendidikan Agama Islam (PAI)'}
+      </text>
+
+      {/* 5. SCORE, NATIONAL RANKING & 4-SUBTEST BREAKDOWN PANEL */}
+      <text
+        x="800"
+        y="594"
+        textAnchor="middle"
+        fill="#334155"
+        fontFamily="sans-serif"
+        fontSize="16.5"
+      >
+        Telah menuntaskan ujian{' '}
+        <tspan fontWeight="800" fill="#065F46">
+          {result?.packageName || 'Tryout 1 UMPTKIN 2027'}
+        </tspan>{' '}
+        pada{' '}
+        <tspan fontWeight="700" fill="#0F172A">
+          {result?.completedAt || '26/12/2026'}
+        </tspan>{' '}
+        dengan rincian capaian:
+      </text>
+
+      {/* Main Academic Evaluation Container */}
+      <rect
+        x="160"
+        y="614"
+        width="1280"
+        height="218"
+        rx="18"
+        fill="#FFFFFF"
+        stroke="url(#cert-gold)"
+        strokeWidth="2"
+      />
+
+      {/* Left Column: Final Score */}
+      <rect
+        x="176"
+        y="630"
+        width="290"
+        height="186"
+        rx="14"
+        fill="url(#cert-emerald)"
+      />
+      <text
+        x="321"
+        y="664"
+        textAnchor="middle"
+        fill="#A7F3D0"
+        fontFamily="sans-serif"
+        fontWeight="800"
+        fontSize="13"
+        letterSpacing="2"
+      >
+        NILAI AKHIR CBT
+      </text>
+      <text
+        x="321"
+        y="742"
+        textAnchor="middle"
+        fill="#FFFFFF"
+        fontFamily="Georgia, serif"
+        fontWeight="bold"
+        fontSize="68"
+      >
+        {scoreFormatted}
+      </text>
+      <rect x="211" y="764" width="220" height="30" rx="15" fill="#F59E0B" />
+      <text
+        x="321"
+        y="784"
+        textAnchor="middle"
+        fill="#022C22"
+        fontFamily="sans-serif"
+        fontWeight="900"
+        fontSize="12"
+        letterSpacing="0.8"
+      >
+        {result?.isPassed !== false ? 'LULUS PASSING GRADE' : 'BELUM LULUS BATAS'}
+      </text>
+
+      {/* Center Column: 4 Subtests Breakdown Bars */}
+      <g transform="translate(492, 632)">
+        <text
+          x="0"
+          y="16"
+          fill="#065F46"
+          fontFamily="sans-serif"
+          fontWeight="800"
+          fontSize="13"
+          letterSpacing="1.2"
+        >
+          RINCIAN CAPAIAN PER SUBTES ({predicateText})
+        </text>
+
+        {subtests.map(([subName, subData], idx) => {
+          const rowY = 34 + idx * 38;
+          const pct = Math.min(100, Math.max(0, Number(subData?.score || 0)));
+          const barW = Math.round((pct / 100) * 260);
+          return (
+            <g key={subName} transform={`translate(0, ${rowY})`}>
+              <text
+                x="0"
+                y="16"
+                fill="#1E293B"
+                fontFamily="sans-serif"
+                fontWeight="700"
+                fontSize="15"
+              >
+                {subName}
+              </text>
+              {/* Progress Bar Track */}
+              <rect x="275" y="4" width="260" height="14" rx="7" fill="#ECFDF5" stroke="#A7F3D0" strokeWidth="1" />
+              <rect x="275" y="4" width={barW} height="14" rx="7" fill="#059669" />
+              <text
+                x="615"
+                y="16"
+                textAnchor="end"
+                fill="#065F46"
+                fontFamily="sans-serif"
+                fontWeight="800"
+                fontSize="15"
+              >
+                {`${pct}% (${subData?.correct ?? 0}/${subData?.total ?? 0})`}
+              </text>
+            </g>
+          );
+        })}
+      </g>
+
+      {/* Right Column: National Ranking */}
+      <rect
+        x="1134"
+        y="630"
+        width="290"
+        height="186"
+        rx="14"
+        fill="#FFFBEB"
+        stroke="#FCD34D"
+        strokeWidth="1.6"
+      />
+      <text
+        x="1279"
+        y="664"
+        textAnchor="middle"
+        fill="#92400E"
+        fontFamily="sans-serif"
+        fontWeight="800"
+        fontSize="13"
+        letterSpacing="2"
+      >
+        RANKING NASIONAL
+      </text>
+      <text
+        x="1279"
+        y="740"
+        textAnchor="middle"
+        fill="#B45309"
+        fontFamily="Georgia, serif"
+        fontWeight="bold"
+        fontSize={rankingPublished ? '64' : '32'}
+      >
+        {rankingPublished ? `#${rankInfo.rank}` : 'TERVERIFIKASI'}
+      </text>
+      <text
+        x="1279"
+        y="776"
+        textAnchor="middle"
+        fill="#78350F"
+        fontFamily="sans-serif"
+        fontWeight="700"
+        fontSize="14.5"
+      >
+        {rankingPublished
+          ? `Dari ${rankInfo.total} Peserta Nasional`
+          : `Benar ${result?.correctCount ?? 0} dari ${result?.totalQuestions ?? 50} Soal`}
+      </text>
+      <text
+        x="1279"
+        y="798"
+        textAnchor="middle"
+        fill="#047857"
+        fontFamily="sans-serif"
+        fontWeight="800"
+        fontSize="13"
+      >
+        {`Akurasi Menjawab: ${result?.accuracy ?? 88}%`}
+      </text>
+
+      {/* 6. FOOTER: QR VERIFICATION MATRIX + GOLD FOIL SEAL + SIGNATURE & STAMP */}
+
+      {/* Left: QR Digital Verification Box */}
+      <g transform="translate(160, 864)">
+        <rect
+          x="0"
+          y="0"
+          width="118"
+          height="118"
+          rx="12"
+          fill="#FFFFFF"
+          stroke="#065F46"
+          strokeWidth="2"
+        />
+        <g transform="translate(12, 12)">
+          {qrMatrix.map((row, rIdx) =>
+            row.map((cell, cIdx) =>
+              cell ? (
+                <rect
+                  key={`${rIdx}-${cIdx}`}
+                  x={cIdx * 7.2}
+                  y={rIdx * 7.2}
+                  width="6.4"
+                  height="6.4"
+                  rx="1"
+                  fill="#064E3B"
+                />
+              ) : null
+            )
+          )}
+        </g>
+
+        <text
+          x="136"
+          y="26"
+          fill="#064E3B"
+          fontFamily="sans-serif"
+          fontWeight="800"
+          fontSize="14.5"
+        >
+          VERIFIKASI KEASLIAN DIGITAL
+        </text>
+        <text x="136" y="48" fill="#475569" fontFamily="monospace" fontWeight="700" fontSize="13.5">
+          {`ID: ${serial}`}
+        </text>
+        <text x="136" y="72" fill="#64748B" fontFamily="sans-serif" fontSize="13">
+          Nama, skor, &amp; peringkat dikunci otomatis
+        </text>
+        <text x="136" y="92" fill="#64748B" fontFamily="sans-serif" fontSize="13">
+          oleh sistem CBT untuk mencegah pemalsuan.
+        </text>
+        <text x="136" y="112" fill="#047857" fontFamily="sans-serif" fontWeight="700" fontSize="12.5">
+          {`${brandName} • @info.umptkin`}
+        </text>
+      </g>
+
+      {/* Center: Official Gold Foil Embossed Medal & Twin Satin Ribbons */}
+      <g>
+        {/* Hanging Emerald & Gold Ribbons */}
+        <polygon points="772,996 746,1056 770,1046 786,1062 796,1002" fill="#065F46" />
+        <polygon points="828,996 854,1056 830,1046 814,1062 804,1002" fill="#047857" />
+        <polygon points="777,998 758,1048 770,1043 787,1000" fill="#F59E0B" opacity="0.6" />
+        <polygon points="823,998 842,1048 830,1043 813,1000" fill="#F59E0B" opacity="0.6" />
+
+        {/* 28-Point Serrated Gold Foil Starburst */}
+        <polygon points={goldSealPoints} fill="url(#cert-gold)" stroke="#92400E" strokeWidth="1.5" />
+        <circle cx="800" cy="948" r="56" fill="#064E3B" stroke="#FEF08A" strokeWidth="2.5" />
+        <circle
+          cx="800"
+          cy="948"
+          r="49"
+          fill="none"
+          stroke="#FBBF24"
+          strokeWidth="1"
+          strokeDasharray="4 3"
+        />
+        <text
+          x="800"
+          y="932"
+          textAnchor="middle"
+          fill="#FEF08A"
+          fontFamily="sans-serif"
+          fontWeight="900"
+          fontSize="10.5"
+          letterSpacing="1.8"
+        >
+          ★ OFFICIAL ★
+        </text>
+        <text
+          x="800"
+          y="952"
+          textAnchor="middle"
+          fill="#FFFFFF"
+          fontFamily="Georgia, serif"
+          fontWeight="bold"
+          fontSize="15"
+        >
+          VERIFIED
+        </text>
+        <text
+          x="800"
+          y="970"
+          textAnchor="middle"
+          fill="#6EE7B7"
+          fontFamily="sans-serif"
+          fontWeight="800"
+          fontSize="10"
+          letterSpacing="1.2"
+        >
+          SSE CBT 2027
+        </text>
+      </g>
+
+      {/* Right: Official Signature & Ink Stamp */}
+      <g transform="translate(1240, 865)">
+        <text
+          x="0"
+          y="16"
+          textAnchor="middle"
+          fill="#475569"
+          fontFamily="sans-serif"
+          fontSize="14.5"
+        >
+          Disahkan secara resmi oleh,
+        </text>
+
+        {/* Semi-transparent Circular Official Emerald Stamp */}
+        <g transform="translate(-95, 58) rotate(-14)" opacity="0.32">
+          <circle r="44" fill="none" stroke="#059669" strokeWidth="3" />
+          <circle r="37" fill="none" stroke="#059669" strokeWidth="1.2" />
+          <text
+            x="0"
+            y="-12"
+            textAnchor="middle"
+            fill="#047857"
+            fontFamily="sans-serif"
+            fontWeight="900"
+            fontSize="9.5"
+            letterSpacing="1.2"
+          >
+            TERVERIFIKASI
+          </text>
+          <text
+            x="0"
+            y="5"
+            textAnchor="middle"
+            fill="#065F46"
+            fontFamily="sans-serif"
+            fontWeight="900"
+            fontSize="12"
+          >
+            INFO UMPTKIN
+          </text>
+          <text
+            x="0"
+            y="20"
+            textAnchor="middle"
+            fill="#047857"
+            fontFamily="sans-serif"
+            fontWeight="800"
+            fontSize="10"
+          >
+            ★ 2027 ★
+          </text>
+        </g>
+
+        {/* Graceful Vector Fountain-Pen Signature Flourish */}
+        <path
+          d="M-108,74 C-86,32 -56,34 -64,68 C-70,84 -32,42 -18,64 C-6,80 24,38 44,58 C60,72 86,52 112,48 M-76,80 C-20,74 48,70 105,68"
+          fill="none"
+          stroke="#064E3B"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+        />
+
+        <line x1="-145" y1="92" x2="145" y2="92" stroke="#94A3B8" strokeWidth="1.6" />
+
+        <text
+          x="0"
+          y="116"
+          textAnchor="middle"
+          fill="#0F172A"
+          fontFamily="Georgia, serif"
+          fontWeight="bold"
+          fontSize="20"
+        >
+          {founderName}
+        </text>
+        <text
+          x="0"
+          y="138"
+          textAnchor="middle"
+          fill="#047857"
+          fontFamily="sans-serif"
+          fontWeight="700"
+          fontSize="14"
+        >
+          {founderRole}
+        </text>
+      </g>
+    </svg>
+  );
+};
