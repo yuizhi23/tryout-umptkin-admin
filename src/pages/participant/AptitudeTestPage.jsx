@@ -113,11 +113,11 @@ export const AptitudeTestPage = () => {
       {/* State 2: Questionnaire Form */}
       {started && (
         <form onSubmit={handleFinish} className="space-y-4">
-          <div className="bg-white rounded-2xl p-4 border border-emerald-100 sticky top-18 z-10 shadow-xs flex items-center justify-between gap-4">
+          <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-emerald-100 sticky top-16 z-10 shadow-sm flex items-center justify-between gap-3">
             <span className="text-xs font-extrabold text-emerald-900">
-              Progres Pengisian: {answeredCount} / {totalQ} Pertanyaan
+              Terjawab: {answeredCount} / {totalQ}
             </span>
-            <div className="w-44 sm:w-64 h-2.5 bg-emerald-100 rounded-full overflow-hidden">
+            <div className="w-36 sm:w-64 h-2.5 bg-emerald-100 rounded-full overflow-hidden">
               <div
                 className="h-full bg-emerald-600 transition-all"
                 style={{ width: `${totalQ > 0 ? (answeredCount / totalQ) * 100 : 0}%` }}
@@ -142,7 +142,7 @@ export const AptitudeTestPage = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+              <div className="grid grid-cols-5 gap-1.5 sm:gap-2 pt-1">
                 {SCALE_OPTIONS.map((opt) => {
                   const picked = answers[q.id] === opt.val;
                   return (
@@ -150,14 +150,14 @@ export const AptitudeTestPage = () => {
                       key={opt.val}
                       type="button"
                       onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: opt.val }))}
-                      className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
+                      className={`py-2 px-1 sm:p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
                         picked
-                          ? 'bg-emerald-700 text-white border-emerald-700 font-extrabold shadow-xs'
+                          ? 'bg-emerald-700 text-white border-emerald-700 font-extrabold shadow-sm'
                           : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 border-slate-200 font-semibold'
                       }`}
                     >
                       <span className="block text-sm font-black">{opt.val}</span>
-                      <span className="block text-[10px] leading-tight mt-0.5">{opt.label}</span>
+                      <span className="block text-[9px] sm:text-[10px] leading-tight mt-0.5">{opt.label}</span>
                     </button>
                   );
                 })}

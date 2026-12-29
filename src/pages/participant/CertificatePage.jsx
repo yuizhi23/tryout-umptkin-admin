@@ -285,35 +285,37 @@ export const CertificatePage = () => {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 shrink-0 w-full lg:w-auto">
               <button
                 type="button"
                 disabled={isExporting}
                 onClick={handleSaveToPhoneGallery}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-extrabold shadow-sm transition-colors cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 sm:py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-extrabold shadow-sm transition-colors cursor-pointer"
               >
                 <Smartphone className="w-4 h-4" />
                 <span>{isExporting ? 'Menyiapkan...' : 'Simpan ke Galeri HP'}</span>
               </button>
 
-              <button
-                type="button"
-                disabled={isExporting}
-                onClick={handleDownloadCertificatePNG}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-emerald-950 text-xs font-black shadow-xs transition-colors cursor-pointer"
-              >
-                <Download className="w-4 h-4" />
-                <span>Unduh File PNG HD</span>
-              </button>
+              <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
+                <button
+                  type="button"
+                  disabled={isExporting}
+                  onClick={handleDownloadCertificatePNG}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-emerald-950 text-xs font-black shadow-sm transition-colors cursor-pointer"
+                >
+                  <Download className="w-4 h-4 shrink-0" />
+                  <span>Unduh PNG HD</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={handlePrintPDF}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-extrabold transition-colors cursor-pointer"
-              >
-                <Printer className="w-4 h-4 text-emerald-700" />
-                <span>Cetak PDF</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={handlePrintPDF}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-extrabold transition-colors cursor-pointer"
+                >
+                  <Printer className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <span>Cetak PDF</span>
+                </button>
+              </div>
             </div>
           </div>
 

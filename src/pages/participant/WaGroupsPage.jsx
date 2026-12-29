@@ -50,7 +50,7 @@ export const WaGroupsPage = () => {
               <img
                 src={poster}
                 alt={grp.name}
-                className="w-full sm:w-36 h-44 sm:h-auto object-cover rounded-2xl border border-emerald-100 shrink-0"
+                className="w-full sm:w-40 h-auto max-h-80 object-contain bg-emerald-50/40 rounded-2xl border border-emerald-100 shrink-0"
               />
               <div className="flex flex-col justify-between flex-1">
                 <div>

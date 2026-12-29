@@ -125,10 +125,10 @@ export const App = () => {
         {isAdminMobileOpen && (
           <div className="fixed inset-0 z-50 lg:hidden flex">
             <div
-              className="fixed inset-0 bg-emerald-950/60 backdrop-blur-xs"
+              className="fixed inset-0 bg-emerald-950/65 backdrop-blur-sm"
               onClick={() => setIsAdminMobileOpen(false)}
             />
-            <div className="relative z-10 w-68 max-w-full">
+            <div className="relative z-10 w-72 max-w-[85vw] h-full overflow-y-auto shadow-2xl">
               <AdminSidebar onNavigate={() => setIsAdminMobileOpen(false)} />
             </div>
           </div>

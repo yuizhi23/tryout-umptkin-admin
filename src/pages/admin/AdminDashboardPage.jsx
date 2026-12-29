@@ -122,7 +122,60 @@ export const AdminDashboardPage = () => {
           </button>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Stacked Quick Toggles (md:hidden) */}
+        <div className="md:hidden divide-y divide-slate-100">
+          {packages.map((pkg) => (
+            <div key={`m-${pkg.id}`} className="p-4 space-y-2.5 text-xs">
+              <div>
+                <p className="font-black text-slate-900">{pkg.name.toUpperCase()}</p>
+                <span className="text-[11px] text-slate-400">
+                  Kode Akses: <b className="font-mono text-slate-600">{pkg.accessCode}</b>
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-2">
+                <button
+                  type="button"
+                  onClick={() => adminTogglePackageLock(pkg.id)}
+                  className={`w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-extrabold cursor-pointer ${
+                    pkg.isLocked ? 'bg-slate-200 text-slate-700' : 'bg-emerald-600 text-white'
+                  }`}
+                >
+                  {pkg.isLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                  <span>Status: {pkg.isLocked ? 'Terkunci (Coming Soon)' : 'Dibuka (Aktif)'}</span>
+                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => adminToggleDiscussion(pkg.id)}
+                    className={`inline-flex items-center justify-center gap-1 py-2 px-2.5 rounded-xl text-[11px] font-extrabold cursor-pointer ${
+                      pkg.discussionPublished
+                        ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                        : 'bg-amber-50 text-amber-800 border border-amber-200'
+                    }`}
+                  >
+                    {pkg.discussionPublished ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                    <span>Bahas: {pkg.discussionPublished ? 'Publik' : 'Kunci'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => adminToggleRanking(pkg.id)}
+                    className={`inline-flex items-center justify-center gap-1 py-2 px-2.5 rounded-xl text-[11px] font-extrabold cursor-pointer ${
+                      pkg.rankingPublished
+                        ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                        : 'bg-amber-50 text-amber-800 border border-amber-200'
+                    }`}
+                  >
+                    {pkg.rankingPublished ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                    <span>Rank: {pkg.rankingPublished ? 'Tampil' : 'Tutup'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Table (hidden md:block) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-emerald-50/70 text-[11px] font-extrabold uppercase tracking-wider text-emerald-950 border-b border-emerald-100">
