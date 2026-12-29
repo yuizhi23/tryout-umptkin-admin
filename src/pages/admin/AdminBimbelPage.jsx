@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Modal } from '../../components/common/Modal';
-import { Plus, Edit3, Trash2, CalendarDays } from 'lucide-react';
+import { Plus, Edit3, Trash2, CalendarDays, Upload, X } from 'lucide-react';
 
 const EMPTY_BIMBEL = {
   title: '',
@@ -14,13 +14,36 @@ const EMPTY_BIMBEL = {
   mentor: 'Kak Lenny Agustin, S. Pd. & Tim Mentor PTKIN',
   topic: '',
   hasRequirement: true,
+  requirementPosterUrl: '',
   requirements:
     'Follow IG @info.umptkin, share poster ke 3 grup WA belajar, lalu kirim bukti ke WA Admin.',
   waMessage: ''
 };
 
+const readPosterImage = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 1080 / Math.max(1, img.naturalWidth));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.88));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
 export const AdminBimbelPage = () => {
-  const { bimbelPackages, adminAddBimbel, adminUpdateBimbel, adminDeleteBimbel } = useApp();
+  const { bimbelPackages, adminAddBimbel, adminUpdateBimbel, adminDeleteBimbel, showToast } =
+    useApp();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -38,6 +61,19 @@ export const AdminBimbelPage = () => {
     setModalOpen(true);
   };
 
+  const handlePosterUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const uri = await readPosterImage(file);
+      setForm((prev) => ({ ...prev, requirementPosterUrl: uri }));
+      showToast('Poster syarat bimbel berhasil diunggah!', 'success');
+    } catch {
+      showToast('Gagal membaca file gambar poster.', 'error');
+    }
+    e.target.value = '';
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (editing) adminUpdateBimbel(form);
@@ -51,7 +87,7 @@ export const AdminBimbelPage = () => {
         <div>
           <h1 className="text-2xl font-black text-slate-900">Kelola Jadwal Paket Bimbel</h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Tambahkan jadwal Bimbel Gratis maupun Berbayar 10K secara bertahap kapan saja.
+            Tambahkan jadwal Bimbel Gratis (lengkap dengan Poster Syarat yang langsung tampil) maupun Berbayar 10K secara bertahap.
           </p>
         </div>
         <button
@@ -79,7 +115,9 @@ export const AdminBimbelPage = () => {
                       : 'bg-amber-100 text-amber-900'
                   }`}
                 >
-                  {b.type === 'gratis' ? 'Gratis' : `Berbayar Rp${Number(b.price).toLocaleString('id-ID')}`}
+                  {b.type === 'gratis'
+                    ? 'Gratis'
+                    : `Berbayar Rp${Number(b.price).toLocaleString('id-ID')}`}
                 </span>
                 <span className="text-[11px] font-bold text-slate-500">{b.status}</span>
               </div>
@@ -98,7 +136,7 @@ export const AdminBimbelPage = () => {
                 onClick={() => openEdit(b)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-extrabold cursor-pointer"
               >
-                <Edit3 className="w-3.5 h-3.5" /> Edit
+                <Edit3 className="w-3.5 h-3.5" /> Edit & Poster
               </button>
               <button
                 type="button"
@@ -115,7 +153,7 @@ export const AdminBimbelPage = () => {
       <Modal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? 'Edit Jadwal Bimbel' : 'Tambah Jadwal Bimbel Baru'}
+        title={editing ? 'Edit Jadwal Bimbel & Poster Syarat' : 'Tambah Jadwal Bimbel Baru'}
         maxWidth="max-w-xl"
       >
         <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
@@ -213,18 +251,67 @@ export const AdminBimbelPage = () => {
               checked={form.hasRequirement}
               onChange={(e) => setForm({ ...form, hasRequirement: e.target.checked })}
             />
-            <span>Tampilkan Modal Syarat Pendaftaran sebelum lanjut ke WhatsApp</span>
+            <span>Langsung Tampilkan Poster Syarat pada Kartu Bimbel</span>
           </label>
 
           {form.hasRequirement && (
-            <div>
-              <label className="font-bold text-slate-700 block mb-1">Isi Syarat Pendaftaran</label>
-              <textarea
-                rows={2}
-                value={form.requirements}
-                onChange={(e) => setForm({ ...form, requirements: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
-              />
+            <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-emerald-900">
+                  Gambar Poster Syarat Khusus (Opsional)
+                </span>
+                {form.requirementPosterUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, requirementPosterUrl: '' })}
+                    className="text-rose-600 font-bold inline-flex items-center gap-0.5 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" /> Hapus
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-bold cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Upload Poster Syarat</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePosterUpload}
+                    className="hidden"
+                  />
+                </label>
+                <input
+                  type="text"
+                  value={
+                    form.requirementPosterUrl?.startsWith('data:')
+                      ? ''
+                      : form.requirementPosterUrl || ''
+                  }
+                  onChange={(e) =>
+                    setForm({ ...form, requirementPosterUrl: e.target.value })
+                  }
+                  placeholder="Atau tempel URL gambar poster..."
+                  className="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-emerald-200"
+                />
+              </div>
+              {form.requirementPosterUrl && (
+                <img
+                  src={form.requirementPosterUrl}
+                  alt="Preview Poster"
+                  className="max-h-32 mx-auto object-contain rounded-lg"
+                />
+              )}
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Isi Syarat Pendaftaran</label>
+                <textarea
+                  rows={2}
+                  value={form.requirements}
+                  onChange={(e) => setForm({ ...form, requirements: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-emerald-200"
+                />
+              </div>
             </div>
           )}
 

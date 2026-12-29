@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Logo } from '../common/Logo';
+import { Modal } from '../common/Modal';
 import { MosqueSkylineOrnament } from '../common/GrandMosqueIllustration';
 import { AVATAR_HIJAB_EMERALD } from '../../data/islamicAvatars';
 import {
@@ -18,6 +19,7 @@ import {
   Award,
   MessageSquareQuote,
   MessageCircle,
+  Images,
   UserCircle,
   LogOut,
   Menu,
@@ -26,7 +28,7 @@ import {
   Bell,
   ChevronDown,
   Globe,
-  RotateCcw
+  CheckCheck
 } from 'lucide-react';
 
 export const ParticipantLayout = ({ children }) => {
@@ -37,36 +39,42 @@ export const ParticipantLayout = ({ children }) => {
     logout,
     siteSettings,
     announcements,
-    resetDemoData
+    readAnnouncementIds,
+    unreadAnnouncementCount,
+    markAnnouncementRead,
+    markAllAnnouncementsRead
   } = useApp();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [selectedAnn, setSelectedAnn] = useState(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Exact 16 Menu Peserta ordered per client specification
+  // Menu Peserta sesuai revisi terbaru klien:
+  // - Daftar Kampus di atas Daftar Jurusan (#6, #7, #10)
+  // - Galeri Bimbel di bawah Grup WhatsApp (#19)
   const menuItems = useMemo(() => {
-    const list = [
-      { no: 1, id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { no: 2, id: 'paket-tryout', label: 'Paket Tryout', icon: ClipboardList },
-      { no: 3, id: 'paket-bimbel', label: 'Paket Bimbel', icon: GraduationCap },
-      { no: 4, id: 'paket-simulasi', label: 'Paket Simulasi', icon: MonitorPlay },
-      { no: 5, id: 'pembahasan', label: 'Pembahasan', icon: BookOpenCheck },
-      { no: 6, id: 'hasil-analisis', label: 'Hasil dan Analisis', icon: BarChart3 },
-      { no: 7, id: 'ranking', label: 'Ranking Nasional', icon: Trophy },
-      { no: 8, id: 'rangkuman-materi', label: 'Rangkuman Materi', icon: BookMarked },
-      { no: 9, id: 'tes-bakat-minat', label: 'Tes Bakat dan Minat', icon: Brain },
+    return [
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { id: 'paket-tryout', label: 'Paket Tryout', icon: ClipboardList },
+      { id: 'paket-bimbel', label: 'Paket Bimbel', icon: GraduationCap },
+      { id: 'paket-simulasi', label: 'Paket Simulasi', icon: MonitorPlay },
+      { id: 'pembahasan', label: 'Pembahasan', icon: BookOpenCheck },
+      { id: 'hasil-analisis', label: 'Hasil dan Analisis', icon: BarChart3 },
+      { id: 'ranking', label: 'Ranking Nasional', icon: Trophy },
+      { id: 'rangkuman-materi', label: 'Rangkuman Materi', icon: BookMarked },
+      { id: 'tes-bakat-minat', label: 'Tes Bakat dan Minat', icon: Brain },
+      { id: 'daftar-kampus', label: 'Daftar Kampus', icon: Building2 },
       ...(siteSettings.enableMajorsMenu !== false
-        ? [{ no: 10, id: 'rekomendasi-jurusan', label: 'Rekomendasi Jurusan', icon: Briefcase }]
+        ? [{ id: 'daftar-jurusan', label: 'Daftar Jurusan', icon: Briefcase }]
         : []),
-      { no: 11, id: 'rekomendasi-kampus', label: 'Rekomendasi Kampus', icon: Building2 },
-      { no: 12, id: 'sertifikat', label: 'Sertifikat', icon: Award },
-      { no: 13, id: 'testimoni', label: 'Testimoni', icon: MessageSquareQuote },
-      { no: 14, id: 'grup-whatsapp', label: 'Grup WhatsApp', icon: MessageCircle },
-      { no: 15, id: 'profile', label: 'Profil Saya', icon: UserCircle }
+      { id: 'sertifikat', label: 'Sertifikat', icon: Award },
+      { id: 'testimoni', label: 'Testimoni', icon: MessageSquareQuote },
+      { id: 'grup-whatsapp', label: 'Grup WhatsApp', icon: MessageCircle },
+      { id: 'galeri-bimbel', label: 'Galeri Bimbel', icon: Images },
+      { id: 'profile', label: 'Profil Saya', icon: UserCircle }
     ];
-    return list;
   }, [siteSettings.enableMajorsMenu]);
 
   const searchResults = useMemo(() => {
@@ -81,9 +89,14 @@ export const ParticipantLayout = ({ children }) => {
     setSearchQuery('');
   };
 
+  const handleOpenAnnouncement = (ann) => {
+    markAnnouncementRead(ann.id);
+    setSelectedAnn(ann);
+    setNotifOpen(false);
+  };
+
   const renderSidebarContent = () => (
     <div className="flex flex-col h-full bg-gradient-to-b from-emerald-800 via-emerald-800 to-emerald-950 text-white select-none relative overflow-hidden">
-      {/* Decorative Islamic Mosque Silhouette at Bottom */}
       <MosqueSkylineOrnament className="absolute bottom-0 left-0 w-full text-emerald-950/60 pointer-events-none" />
 
       {/* Brand Header */}
@@ -104,7 +117,7 @@ export const ParticipantLayout = ({ children }) => {
         </div>
       </div>
 
-      {/* Scrollable 15 Navigation Menus */}
+      {/* Navigation Menus */}
       <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-0.5 relative z-10 custom-scrollbar">
         {menuItems.map((item) => {
           const Icon = item.icon;
@@ -127,7 +140,7 @@ export const ParticipantLayout = ({ children }) => {
         })}
       </nav>
 
-      {/* Menu #16: Log Out pinned at bottom */}
+      {/* Log Out */}
       <div className="p-3.5 border-t border-emerald-700/60 relative z-10 bg-emerald-950/40 backdrop-blur-xs">
         <button
           type="button"
@@ -146,12 +159,12 @@ export const ParticipantLayout = ({ children }) => {
 
   return (
     <div className="min-h-screen flex bg-[#ECFDF5]/60 text-slate-800 antialiased">
-      {/* Desktop Left Emerald Sidebar */}
+      {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-60 xl:w-64 shrink-0 sticky top-0 h-screen shadow-xl z-30">
         {renderSidebarContent()}
       </aside>
 
-      {/* Mobile Sidebar Overlay */}
+      {/* Mobile Sidebar */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
@@ -171,9 +184,8 @@ export const ParticipantLayout = ({ children }) => {
         </div>
       )}
 
-      {/* Main Content Area */}
+      {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
-        {/* Top Header Bar */}
         <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-emerald-100 px-4 sm:px-6 h-16 flex items-center justify-between gap-3 shadow-2xs">
           <div className="flex items-center gap-3 flex-1 max-w-md">
             <button
@@ -185,14 +197,13 @@ export const ParticipantLayout = ({ children }) => {
               <Menu className="w-5 h-5" />
             </button>
 
-            {/* Search Input */}
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari menu, materi, soal, atau informasi..."
+                placeholder="Cari menu, materi, kampus, atau jurusan..."
                 className="w-full pl-9 pr-3 py-2 rounded-full bg-slate-100/90 border border-transparent focus:bg-white focus:border-emerald-400 focus:outline-none text-xs text-slate-700 placeholder-slate-400 transition-all"
               />
               {searchResults.length > 0 && (
@@ -216,61 +227,88 @@ export const ParticipantLayout = ({ children }) => {
             </div>
           </div>
 
-          {/* Right Topbar Actions */}
           <div className="flex items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => navigateTo('landing')}
-              title="Lihat Halaman Depan (Landing Page)"
               className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/70 transition-colors cursor-pointer"
             >
               <Globe className="w-3.5 h-3.5 text-emerald-600" />
               <span>Halaman Depan</span>
             </button>
 
-            <button
-              type="button"
-              onClick={resetDemoData}
-              title="Reset Data ke Awal"
-              className="hidden xl:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
-
-            {/* Notifications Bell */}
+            {/* Notification Bell with Unread Tracking & Clickable Items (Revisi #14) */}
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setNotifOpen(!notifOpen)}
+                onClick={() => setNotifOpen((o) => !o)}
                 className="relative p-2 rounded-full hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 transition-colors cursor-pointer"
+                aria-label="Pengumuman"
               >
                 <Bell className="w-5 h-5" />
-                {announcements.length > 0 && (
+                {unreadAnnouncementCount > 0 && (
                   <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center">
-                    {Math.min(9, announcements.length)}
+                    {Math.min(9, unreadAnnouncementCount)}
                   </span>
                 )}
               </button>
 
               {notifOpen && (
-                <div
-                  onMouseLeave={() => setNotifOpen(false)}
-                  className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-emerald-100 p-3 z-50"
-                >
-                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-                    <span className="text-xs font-extrabold text-slate-800">Pengumuman Terbaru</span>
-                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                      {announcements.length} Info
-                    </span>
+                <div className="absolute right-0 mt-2 w-80 sm:w-92 bg-white rounded-2xl shadow-2xl border border-emerald-100 p-3.5 z-50">
+                  <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-100">
+                    <div>
+                      <span className="text-xs font-extrabold text-slate-800 block">
+                        Pengumuman Terbaru
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        Klik pengumuman untuk membaca isi lengkap
+                      </span>
+                    </div>
+                    {unreadAnnouncementCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={markAllAnnouncementsRead}
+                        className="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-700 hover:text-emerald-900 bg-emerald-50 px-2.5 py-1 rounded-full cursor-pointer"
+                      >
+                        <CheckCheck className="w-3 h-3" />
+                        <span>Tandai Dibaca</span>
+                      </button>
+                    )}
                   </div>
-                  <div className="space-y-2 max-h-64 overflow-y-auto">
-                    {announcements.map((a) => (
-                      <div key={a.id} className="p-2.5 rounded-xl bg-emerald-50/50 border border-emerald-100/80">
-                        <p className="text-xs font-bold text-slate-800 leading-snug">{a.title}</p>
-                        <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">{a.content}</p>
-                        <span className="text-[10px] text-emerald-700 font-semibold mt-1 block">{a.date}</span>
-                      </div>
-                    ))}
+
+                  <div className="space-y-2 max-h-72 overflow-y-auto">
+                    {announcements.map((a) => {
+                      const isUnread = !readAnnouncementIds.includes(a.id);
+                      return (
+                        <button
+                          key={a.id}
+                          type="button"
+                          onClick={() => handleOpenAnnouncement(a)}
+                          className={`w-full text-left p-3 rounded-xl border transition-all cursor-pointer ${
+                            isUnread
+                              ? 'bg-emerald-50/90 border-emerald-300 shadow-2xs'
+                              : 'bg-slate-50/70 border-slate-100 hover:bg-emerald-50/40'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-xs font-extrabold text-slate-900 leading-snug">
+                              {a.title}
+                            </p>
+                            {isUnread && (
+                              <span className="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[9px] font-black shrink-0">
+                                BARU
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-600 mt-1 line-clamp-2 leading-relaxed">
+                            {a.content}
+                          </p>
+                          <span className="text-[10px] text-emerald-700 font-semibold mt-1.5 block">
+                            {a.date} • Klik untuk detail →
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -289,7 +327,7 @@ export const ParticipantLayout = ({ children }) => {
                   className="w-7 h-7 rounded-full object-cover ring-2 ring-emerald-500/30"
                 />
                 <span className="hidden sm:block text-xs font-bold text-slate-800 max-w-[120px] truncate">
-                  {currentUser?.name || 'Peserta UMPTKIN'}
+                  {currentUser?.name || 'Peserta'}
                 </span>
                 <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
               </button>
@@ -346,10 +384,8 @@ export const ParticipantLayout = ({ children }) => {
           </div>
         </header>
 
-        {/* Active Menu Page Body */}
         <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">{children}</main>
 
-        {/* Bottom Clean Footer Bar */}
         <footer className="px-6 py-3.5 bg-white/80 border-t border-emerald-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
           <div className="flex items-center gap-2">
             <Logo size="xs" />
@@ -370,6 +406,36 @@ export const ParticipantLayout = ({ children }) => {
           </div>
         </footer>
       </div>
+
+      {/* Modal Detail Pengumuman saat Diklik (Revisi #14) */}
+      <Modal
+        isOpen={Boolean(selectedAnn)}
+        onClose={() => setSelectedAnn(null)}
+        title={selectedAnn?.title || 'Detail Pengumuman'}
+      >
+        {selectedAnn && (
+          <div className="space-y-4 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold">
+                {selectedAnn.category || 'Info Resmi'}
+              </span>
+              <span className="text-slate-400 font-semibold">{selectedAnn.date}</span>
+            </div>
+            <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+              {selectedAnn.content}
+            </p>
+            <div className="pt-2 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setSelectedAnn(null)}
+                className="px-5 py-2.5 rounded-xl bg-emerald-700 text-white font-extrabold cursor-pointer"
+              >
+                Tutup Pengumuman
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

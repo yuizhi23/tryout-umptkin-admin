@@ -7,7 +7,6 @@ import {
   ClipboardCheck,
   BarChart3,
   Brain,
-  GraduationCap,
   Award,
   MessageCircle,
   Lock,
@@ -22,7 +21,9 @@ export const LandingPage = () => {
     packages,
     bimbelPackages,
     campuses,
-    majors,
+    ptnCampuses,
+    ptnMajors,
+    ptkinMajors,
     navigateTo,
     buildWhatsAppUrl
   } = useApp();
@@ -33,7 +34,7 @@ export const LandingPage = () => {
 
   return (
     <div className="min-h-screen bg-[#F0FDF4] text-slate-800 flex flex-col">
-      {/* Top Navbar (Matches Image 5 Top-Left) */}
+      {/* Top Navbar */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-emerald-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
@@ -43,7 +44,7 @@ export const LandingPage = () => {
                 {siteSettings.brandName || 'INFO UMPTKIN 2027'}
               </span>
               <span className="text-[10px] text-emerald-700 font-semibold">
-                Platform Persiapan PTKIN #1
+                Platform Tryout & Bimbel PTN / PTKIN
               </span>
             </div>
           </div>
@@ -94,7 +95,7 @@ export const LandingPage = () => {
           <div className="relative z-10 max-w-xl space-y-4">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/90 text-emerald-800 text-xs font-extrabold shadow-2xs">
               <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-              Simulasi CBT Standar Resmi SSE Kemenag RI
+              Simulasi CBT Standar Resmi SSE • Penilaian Skala 0–1.000
             </span>
             <h1 className="text-3xl sm:text-5xl font-black text-emerald-950 tracking-tight leading-tight">
               {siteSettings.brandName || 'INFO UMPTKIN 2027'}
@@ -103,7 +104,7 @@ export const LandingPage = () => {
               Persiapkan Dirimu. Raih Kampus Impianmu.
             </p>
             <p className="text-xs sm:text-sm text-emerald-950/80 leading-relaxed">
-              Dilengkapi Tryout 1–5 & Simulasi 1–2 (Gratis & Berbayar 10K), Bimbel Live Zoom, Rangkuman Materi UMPTKIN & SNBT, Tes Bakat & Minat, Direktori {campuses.length} PTKIN & {majors.length.toLocaleString('id-ID')} Jurusan, serta Sertifikat Resmi.
+              Dilengkapi Tryout 1–5 & Simulasi 1–2 (Skor 0–1.000), Bimbel Live Zoom & Galeri Bimbel, Modul PDF Rangkuman Materi UMPTKIN & SNBT, Tes Bakat & Minat Real, Daftar {ptnCampuses.length} PTN & {campuses.length} PTKIN ({ptnMajors.length.toLocaleString('id-ID')} + {ptkinMajors.length.toLocaleString('id-ID')} Jurusan), serta Sertifikat Resmi.
             </p>
             <div className="pt-2 flex flex-wrap gap-3">
               <button
@@ -127,14 +128,18 @@ export const LandingPage = () => {
           </div>
         </div>
 
-        {/* 5 Feature Highlight Tiles (Matches Image 5 Top-Left) */}
+        {/* 5 Feature Highlight Tiles */}
         <div id="fitur" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 mt-6">
           {[
-            { icon: ClipboardCheck, title: 'Tryout & Simulasi CBT', sub: 'Tryout 1–5 & Simulasi 1–2' },
-            { icon: BarChart3, title: 'Analisis & Ranking', sub: 'Evaluasi Subtes Nasional' },
-            { icon: Brain, title: 'Tes Bakat & Minat', sub: 'Top 5 Rekomendasi Prodi' },
-            { icon: Building2, title: `${campuses.length} Kampus PTKIN`, sub: `${majors.length.toLocaleString('id-ID')} Jurusan Lengkap` },
-            { icon: Award, title: 'Sertifikat Resmi', sub: 'Otomatis & Terverifikasi' }
+            { icon: ClipboardCheck, title: 'Tryout & Simulasi CBT', sub: 'Skala Skor 0–1.000' },
+            { icon: BarChart3, title: 'Analisis & Ranking', sub: 'Kampus, Prodi & Skor' },
+            { icon: Brain, title: 'Tes Bakat & Minat', sub: 'Skoring Real 5 Jurusan' },
+            {
+              icon: Building2,
+              title: `${ptnCampuses.length} PTN & ${campuses.length} PTKIN`,
+              sub: `${ptnMajors.length.toLocaleString('id-ID')} + ${ptkinMajors.length.toLocaleString('id-ID')} Jurusan`
+            },
+            { icon: Award, title: 'Sertifikat Resmi', sub: 'Simpan Mudah ke Galeri HP' }
           ].map((f, i) => {
             const Icon = f.icon;
             return (
@@ -160,7 +165,7 @@ export const LandingPage = () => {
           <div>
             <h2 className="text-xl font-black text-slate-900">Daftar Paket Tryout UMPTKIN 2027</h2>
             <p className="text-xs text-slate-500">
-              Tersedia pilihan Gratis (bersyarat via WA) atau Berbayar Rp10.000 tanpa syarat
+              Tersedia pilihan Gratis (Poster Syarat langsung tampil) atau Berbayar Rp10.000 tanpa syarat
             </p>
           </div>
           <button
@@ -195,7 +200,9 @@ export const LandingPage = () => {
                     {pkg.isLocked ? <Lock className="w-3 h-3" /> : null}
                     {pkg.isLocked ? 'Coming Soon (Terkunci)' : 'Tersedia Sekarang'}
                   </span>
-                  <h3 className="text-base font-black text-slate-900 mt-2">{pkg.name}</h3>
+                  <h3 className="text-base font-black text-slate-900 mt-2">
+                    {pkg.name.toUpperCase()}
+                  </h3>
                   <p className="text-xs text-slate-500 mt-1 line-clamp-2">{pkg.description}</p>
                 </div>
                 <button

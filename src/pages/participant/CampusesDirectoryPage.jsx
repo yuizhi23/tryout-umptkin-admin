@@ -6,12 +6,15 @@ import {
   MapPin,
   Globe,
   CheckCircle2,
-  GraduationCap
+  GraduationCap,
+  Info
 } from 'lucide-react';
 
 export const CampusesDirectoryPage = () => {
-  const { campuses, currentUser, updateUserProfile, navigateTo } = useApp();
+  const { campuses, ptnCampuses, currentUser, updateUserProfile, navigateTo } = useApp();
 
+  // Revisi A.7 & A.9: Bagi menjadi 2: Pertama PTN (125), Kedua PTKIN (59)
+  const [activeGroup, setActiveGroup] = useState('PTN'); // 'PTN' | 'PTKIN'
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('Semua');
   const [regionFilter, setRegionFilter] = useState('Semua');
@@ -26,55 +29,155 @@ export const CampusesDirectoryPage = () => {
     'Maluku & Papua'
   ];
 
+  const activeList = activeGroup === 'PTN' ? ptnCampuses : campuses;
+
+  const typeButtons =
+    activeGroup === 'PTKIN'
+      ? ['Semua', 'UIN', 'IAIN', 'STAIN']
+      : ['Semua', 'Universitas', 'Institut', 'Politeknik'];
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return campuses.filter((c) => {
+    return activeList.filter((c) => {
       if (typeFilter !== 'Semua' && c.type !== typeFilter) return false;
       if (regionFilter !== 'Semua' && c.region !== regionFilter) return false;
       if (!q) return true;
       return (
         c.name.toLowerCase().includes(q) ||
-        c.city.toLowerCase().includes(q) ||
-        c.province.toLowerCase().includes(q)
+        (c.city || '').toLowerCase().includes(q) ||
+        (c.province || '').toLowerCase().includes(q)
       );
     });
-  }, [campuses, query, typeFilter, regionFilter]);
+  }, [activeList, query, typeFilter, regionFilter]);
 
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="bg-white rounded-3xl p-6 border border-emerald-100 shadow-2xs">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold border border-emerald-200/70 mb-2">
-          <Building2 className="w-3.5 h-3.5 text-emerald-600" />
-          Menu 11 • Direktori Resmi {campuses.length} PTKIN Kemenag RI
-        </span>
-        <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-          Rekomendasi & Daftar PTKIN di Indonesia ({campuses.length} Kampus)
-        </h2>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Daftar lengkap seluruh UIN, IAIN, dan STAIN se-Indonesia dari Aceh hingga Papua beserta informasi akreditasi dan jumlah program studi.
-        </p>
+      <div className="bg-white rounded-3xl p-6 border border-emerald-100 shadow-2xs space-y-4">
+        <div>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold border border-emerald-200/70 mb-2">
+            <Building2 className="w-3.5 h-3.5 text-emerald-600" />
+            Menu 10 • Direktori Resmi PTN ({ptnCampuses.length}) & PTKIN ({campuses.length})
+          </span>
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900">
+            Daftar Kampus di Indonesia (PTN & PTKIN)
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            Pilih kategori kampus Negeri di bawah ini: <b>1. PTN ({ptnCampuses.length} Kampus)</b> atau <b>2. PTKIN ({campuses.length} Kampus)</b>.
+          </p>
+        </div>
+
+        {/* 2 Main Category Tabs: 1. PTN (125) | 2. PTKIN (59) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveGroup('PTN');
+              setTypeFilter('Semua');
+            }}
+            className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between ${
+              activeGroup === 'PTN'
+                ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
+                : 'bg-emerald-50/50 hover:bg-emerald-50 text-slate-800 border-emerald-200'
+            }`}
+          >
+            <div>
+              <p className="text-[11px] font-extrabold uppercase tracking-wider opacity-85">
+                Kategori Pertama
+              </p>
+              <p className="text-base sm:text-lg font-black mt-0.5">
+                1. Kampus PTN ({ptnCampuses.length})
+              </p>
+              <p
+                className={`text-[11px] mt-0.5 ${
+                  activeGroup === 'PTN' ? 'text-emerald-100' : 'text-slate-500'
+                }`}
+              >
+                Universitas, Institut, & Politeknik Negeri Umum
+              </p>
+            </div>
+            <span
+              className={`px-3 py-1.5 rounded-xl text-sm font-black ${
+                activeGroup === 'PTN'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-emerald-100 text-emerald-900'
+              }`}
+            >
+              {ptnCampuses.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveGroup('PTKIN');
+              setTypeFilter('Semua');
+            }}
+            className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between ${
+              activeGroup === 'PTKIN'
+                ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
+                : 'bg-emerald-50/50 hover:bg-emerald-50 text-slate-800 border-emerald-200'
+            }`}
+          >
+            <div>
+              <p className="text-[11px] font-extrabold uppercase tracking-wider opacity-85">
+                Kategori Kedua
+              </p>
+              <p className="text-base sm:text-lg font-black mt-0.5">
+                2. Kampus PTKIN ({campuses.length})
+              </p>
+              <p
+                className={`text-[11px] mt-0.5 ${
+                  activeGroup === 'PTKIN' ? 'text-emerald-100' : 'text-slate-500'
+                }`}
+              >
+                Khusus Kampus UIN, IAIN, dan STAIN (Kemenag RI)
+              </p>
+            </div>
+            <span
+              className={`px-3 py-1.5 rounded-xl text-sm font-black ${
+                activeGroup === 'PTKIN'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-emerald-100 text-emerald-900'
+              }`}
+            >
+              {campuses.length}
+            </span>
+          </button>
+        </div>
+
+        {/* Penjelasan Khusus PTKIN = UIN, IAIN, STAIN (Revisi A.9) */}
+        <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 flex items-start gap-3 text-xs text-amber-950">
+          <Info className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="leading-relaxed">
+            <b>Penjelasan Perbedaan PTN & PTKIN:</b> Kategori <b>PTKIN ({campuses.length} Kampus)</b> adalah Perguruan Tinggi Keagamaan Islam Negeri di bawah Kementerian Agama RI yang <b>khusus untuk kampus UIN (Universitas Islam Negeri), IAIN (Institut Agama Islam Negeri), dan STAIN (Sekolah Tinggi Agama Islam Negeri)</b>. Sedangkan <b>PTN ({ptnCampuses.length} Kampus)</b> mencakup Universitas, Institut (ITB/ITS/IPB/ISI), dan Politeknik Negeri umum di seluruh Indonesia.
+          </div>
+        </div>
 
         {/* Search & Filters */}
-        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari nama UIN/IAIN/STAIN, kota, atau provinsi..."
+              placeholder={
+                activeGroup === 'PTKIN'
+                  ? 'Cari nama UIN / IAIN / STAIN, kota, atau provinsi...'
+                  : 'Cari nama Universitas / Institut / Politeknik Negeri...'
+              }
               className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-emerald-500"
             />
           </div>
 
-          <div className="flex items-center gap-1.5 bg-slate-50 p-1 rounded-xl border border-slate-200">
-            {['Semua', 'UIN', 'IAIN', 'STAIN'].map((t) => (
+          <div className="flex items-center gap-1 bg-slate-50 p-1 rounded-xl border border-slate-200 overflow-x-auto">
+            {typeButtons.map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setTypeFilter(t)}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
+                className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer whitespace-nowrap ${
                   typeFilter === t
                     ? 'bg-emerald-700 text-white shadow-2xs'
                     : 'text-slate-600 hover:text-emerald-800'
@@ -116,14 +219,14 @@ export const CampusesDirectoryPage = () => {
                 <div className="flex items-center justify-between gap-2 mb-2.5">
                   <span
                     className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black ${
-                      campus.type === 'UIN'
+                      campus.type === 'UIN' || campus.type === 'Universitas'
                         ? 'bg-emerald-700 text-white'
-                        : campus.type === 'IAIN'
+                        : campus.type === 'IAIN' || campus.type === 'Institut'
                         ? 'bg-teal-600 text-white'
                         : 'bg-amber-500 text-white'
                     }`}
                   >
-                    {campus.type}
+                    {activeGroup} • {campus.type}
                   </span>
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
@@ -182,10 +285,10 @@ export const CampusesDirectoryPage = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => navigateTo('rekomendasi-jurusan')}
+                  onClick={() => navigateTo('daftar-jurusan', { group: activeGroup, campusName: campus.name })}
                   className="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer"
                 >
-                  Lihat Prodi
+                  Lihat Jurusan
                 </button>
               </div>
             </div>

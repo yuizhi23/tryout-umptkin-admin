@@ -193,7 +193,7 @@ export const APTITUDE_MAJOR_CATALOG = [
   }
 ];
 
-// Menghitung Top 5 Rekomendasi Jurusan berdasarkan jawaban skala 1-5 peserta
+// Menghitung Profil Dimensi & Top 5 Rekomendasi Jurusan secara Real (Metode Weighted Academic Interest Profile)
 export const computeTop5Recommendations = (answers, questions = INITIAL_APTITUDE_QUESTIONS) => {
   const dimScores = {};
   const dimMax = {};
@@ -205,10 +205,21 @@ export const computeTop5Recommendations = (answers, questions = INITIAL_APTITUDE
     dimMax[q.dimension] = (dimMax[q.dimension] || 0) + 5 * w;
   });
 
+  // Hitung persentase objektif per dimensi (0 - 100%)
+  const dimensionBreakdown = Object.keys(dimMax)
+    .map((dim) => ({
+      dimension: dim,
+      score: dimScores[dim] || 0,
+      maxScore: dimMax[dim] || 50,
+      percent: Math.round(((dimScores[dim] || 0) / (dimMax[dim] || 50)) * 100)
+    }))
+    .sort((a, b) => b.percent - a.percent);
+
   const scoredMajors = APTITUDE_MAJOR_CATALOG.map((item, idx) => {
     const raw = dimScores[item.dimension] || 0;
     const max = dimMax[item.dimension] || 50;
-    const pct = Math.min(99, Math.max(55, Math.round((raw / max) * 100) - (idx % 2) * 2));
+    const basePct = Math.round((raw / max) * 100);
+    const pct = Math.min(99, Math.max(25, basePct - (idx % 2) * 2));
     return {
       ...item,
       matchPercent: pct,
@@ -217,5 +228,8 @@ export const computeTop5Recommendations = (answers, questions = INITIAL_APTITUDE
   });
 
   scoredMajors.sort((a, b) => b.matchPercent - a.matchPercent || b.rawScore - a.rawScore);
-  return scoredMajors.slice(0, 5);
+  return {
+    top5: scoredMajors.slice(0, 5),
+    dimensionBreakdown
+  };
 };

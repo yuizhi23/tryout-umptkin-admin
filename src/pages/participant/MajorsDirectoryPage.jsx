@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   Briefcase,
@@ -12,37 +12,55 @@ import {
 const PAGE_SIZE = 24;
 
 export const MajorsDirectoryPage = () => {
-  const { majors, campuses, currentUser, updateUserProfile } = useApp();
+  const {
+    ptnMajors,
+    ptkinMajors,
+    ptnCampuses,
+    campuses,
+    currentUser,
+    updateUserProfile,
+    pageParams
+  } = useApp();
 
+  // Revisi A.6 & A.8: Menu Daftar Jurusan dibagi menjadi 2: Pertama PTN (8.307), Kedua PTKIN (1.392)
+  const [activeGroup, setActiveGroup] = useState(pageParams?.group || 'PTN'); // 'PTN' | 'PTKIN'
   const [query, setQuery] = useState('');
-  const [selectedCampus, setSelectedCampus] = useState('Semua');
+  const [selectedCampus, setSelectedCampus] = useState(pageParams?.campusName || 'Semua');
   const [selectedCluster, setSelectedCluster] = useState('Semua');
   const [page, setPage] = useState(1);
 
-  const clusters = [
-    'Semua',
-    'Pendidikan',
-    'Syariah & Hukum',
-    'Ekonomi & Bisnis',
-    'Keislaman & Humaniora',
-    'Komunikasi & Sosial',
-    'Sains & Teknologi',
-    'Kesehatan'
-  ];
+  useEffect(() => {
+    if (pageParams?.group) {
+      setActiveGroup(pageParams.group);
+      setSelectedCampus(pageParams.campusName || 'Semua');
+      setPage(1);
+    }
+  }, [pageParams]);
+
+  const activeMajors = activeGroup === 'PTN' ? ptnMajors : ptkinMajors;
+  const activeCampuses = activeGroup === 'PTN' ? ptnCampuses : campuses;
+
+  const clusters = useMemo(() => {
+    const s = new Set();
+    for (let i = 0; i < activeMajors.length; i++) {
+      if (activeMajors[i].cluster) s.add(activeMajors[i].cluster);
+    }
+    return ['Semua', ...Array.from(s)];
+  }, [activeMajors]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return majors.filter((m) => {
+    return activeMajors.filter((m) => {
       if (selectedCampus !== 'Semua' && m.campusName !== selectedCampus) return false;
       if (selectedCluster !== 'Semua' && m.cluster !== selectedCluster) return false;
       if (!q) return true;
       return (
         m.name.toLowerCase().includes(q) ||
         m.campusName.toLowerCase().includes(q) ||
-        m.faculty.toLowerCase().includes(q)
+        (m.faculty || '').toLowerCase().includes(q)
       );
     });
-  }, [majors, query, selectedCampus, selectedCluster]);
+  }, [activeMajors, query, selectedCampus, selectedCluster]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -51,20 +69,105 @@ export const MajorsDirectoryPage = () => {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="bg-white rounded-3xl p-6 border border-emerald-100 shadow-2xs">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold border border-emerald-200/70 mb-2">
-          <Briefcase className="w-3.5 h-3.5 text-emerald-600" />
-          Menu 10 • Direktori Lengkap {majors.length.toLocaleString('id-ID')} Program Studi PTKIN
-        </span>
-        <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-          Rekomendasi & Daftar Jurusan di PTKIN ({majors.length.toLocaleString('id-ID')} Prodi)
-        </h2>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Jelajahi seluruh program studi S1 di 59 PTKIN se-Indonesia. Dilengkapi sistem paginasi pintar sehingga sangat ringan dan cepat diakses.
-        </p>
+      <div className="bg-white rounded-3xl p-6 border border-emerald-100 shadow-2xs space-y-4">
+        <div>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold border border-emerald-200/70 mb-2">
+            <Briefcase className="w-3.5 h-3.5 text-emerald-600" />
+            Menu 11 • Direktori Resmi PTN ({ptnMajors.length.toLocaleString('id-ID')}) & PTKIN ({ptkinMajors.length.toLocaleString('id-ID')})
+          </span>
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900">
+            Daftar Jurusan PTN & PTKIN Se-Indonesia
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            Terbagi menjadi 2 kategori resmi: <b>1. Jurusan PTN ({ptnMajors.length.toLocaleString('id-ID')} Prodi)</b> dan <b>2. Jurusan PTKIN ({ptkinMajors.length.toLocaleString('id-ID')} Prodi)</b>.
+          </p>
+        </div>
+
+        {/* 2 Main Tabs: 1. PTN (8.307) | 2. PTKIN (1.392) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveGroup('PTN');
+              setSelectedCampus('Semua');
+              setSelectedCluster('Semua');
+              setPage(1);
+            }}
+            className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between ${
+              activeGroup === 'PTN'
+                ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
+                : 'bg-emerald-50/50 hover:bg-emerald-50 text-slate-800 border-emerald-200'
+            }`}
+          >
+            <div>
+              <p className="text-[11px] font-extrabold uppercase tracking-wider opacity-85">
+                Kategori Pertama
+              </p>
+              <p className="text-base sm:text-lg font-black mt-0.5">
+                1. Jurusan PTN ({ptnMajors.length.toLocaleString('id-ID')})
+              </p>
+              <p
+                className={`text-[11px] mt-0.5 ${
+                  activeGroup === 'PTN' ? 'text-emerald-100' : 'text-slate-500'
+                }`}
+              >
+                Program studi di {ptnCampuses.length} Kampus PTN se-Indonesia
+              </p>
+            </div>
+            <span
+              className={`px-3 py-1.5 rounded-xl text-sm font-black ${
+                activeGroup === 'PTN'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-emerald-100 text-emerald-900'
+              }`}
+            >
+              {ptnMajors.length.toLocaleString('id-ID')}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveGroup('PTKIN');
+              setSelectedCampus('Semua');
+              setSelectedCluster('Semua');
+              setPage(1);
+            }}
+            className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between ${
+              activeGroup === 'PTKIN'
+                ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
+                : 'bg-emerald-50/50 hover:bg-emerald-50 text-slate-800 border-emerald-200'
+            }`}
+          >
+            <div>
+              <p className="text-[11px] font-extrabold uppercase tracking-wider opacity-85">
+                Kategori Kedua
+              </p>
+              <p className="text-base sm:text-lg font-black mt-0.5">
+                2. Jurusan PTKIN ({ptkinMajors.length.toLocaleString('id-ID')})
+              </p>
+              <p
+                className={`text-[11px] mt-0.5 ${
+                  activeGroup === 'PTKIN' ? 'text-emerald-100' : 'text-slate-500'
+                }`}
+              >
+                Program studi di {campuses.length} Kampus UIN, IAIN, & STAIN
+              </p>
+            </div>
+            <span
+              className={`px-3 py-1.5 rounded-xl text-sm font-black ${
+                activeGroup === 'PTKIN'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-emerald-100 text-emerald-900'
+              }`}
+            >
+              {ptkinMajors.length.toLocaleString('id-ID')}
+            </span>
+          </button>
+        </div>
 
         {/* Filters */}
-        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
@@ -74,7 +177,7 @@ export const MajorsDirectoryPage = () => {
                 setQuery(e.target.value);
                 setPage(1);
               }}
-              placeholder="Cari nama jurusan atau kampus PTKIN..."
+              placeholder={`Cari nama jurusan atau kampus ${activeGroup}...`}
               className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-emerald-500"
             />
           </div>
@@ -87,8 +190,10 @@ export const MajorsDirectoryPage = () => {
             }}
             className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:border-emerald-500"
           >
-            <option value="Semua">Semua 59 Kampus PTKIN</option>
-            {campuses.map((c) => (
+            <option value="Semua">
+              Semua {activeCampuses.length} Kampus {activeGroup}
+            </option>
+            {activeCampuses.map((c) => (
               <option key={c.code} value={c.name}>
                 {c.name}
               </option>
@@ -112,15 +217,15 @@ export const MajorsDirectoryPage = () => {
         </div>
       </div>
 
-      {/* Results Info & Cards */}
+      {/* Results Table */}
       <div className="bg-white rounded-3xl border border-emerald-100 shadow-2xs overflow-hidden">
         <div className="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-bold text-slate-700">
-            Menampilkan <b>{visibleRows.length}</b> dari{' '}
-            <b>{filtered.length.toLocaleString('id-ID')}</b> Program Studi
+            Kategori <b>{activeGroup}</b>: Menampilkan <b>{visibleRows.length}</b> dari{' '}
+            <b>{filtered.length.toLocaleString('id-ID')}</b> Jurusan
           </span>
           <span className="text-slate-400 font-medium">
-            Halaman {safePage} dari {totalPages}
+            Halaman {safePage} dari {totalPages.toLocaleString('id-ID')}
           </span>
         </div>
 
@@ -129,7 +234,7 @@ export const MajorsDirectoryPage = () => {
             <thead>
               <tr className="bg-emerald-50/70 text-[11px] font-extrabold uppercase tracking-wider text-emerald-950 border-b border-emerald-100">
                 <th className="py-3 px-4">Program Studi / Jurusan</th>
-                <th className="py-3 px-4">Kampus PTKIN</th>
+                <th className="py-3 px-4">Kampus ({activeGroup})</th>
                 <th className="py-3 px-4 hidden md:table-cell">Fakultas / Rumpun</th>
                 <th className="py-3 px-4">Akreditasi</th>
                 <th className="py-3 px-4 text-right">Target</th>
@@ -208,7 +313,7 @@ export const MajorsDirectoryPage = () => {
           </button>
 
           <span className="text-xs font-bold text-slate-600">
-            Hal. {safePage} / {totalPages}
+            Hal. {safePage} / {totalPages.toLocaleString('id-ID')}
           </span>
 
           <button

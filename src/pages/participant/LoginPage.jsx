@@ -2,16 +2,22 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Logo } from '../../components/common/Logo';
 import { MosqueSkylineOrnament } from '../../components/common/GrandMosqueIllustration';
-import { Mail, Lock, ArrowLeft, UserPlus, Sparkles } from 'lucide-react';
+import { Mail, Lock, ArrowLeft, UserPlus, Eye, EyeOff, AlertCircle } from 'lucide-react';
 
 export const LoginPage = () => {
   const { login, navigateTo, siteSettings } = useApp();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [showPass, setShowPass] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    login(identifier || 'aisyah.putri@siswa.id', password);
+    setErrorMsg('');
+    const res = login(identifier, password);
+    if (res && !res.success) {
+      setErrorMsg(res.message);
+    }
   };
 
   return (
@@ -26,7 +32,7 @@ export const LoginPage = () => {
           <span>Kembali ke Beranda</span>
         </button>
 
-        {/* Islamic Arch Card (Matches Image 5 Top-Center) */}
+        {/* Islamic Arch Card — Tanpa Tombol Masuk Cepat Demo (Revisi #20 & #21) */}
         <div className="bg-white rounded-t-[3.5rem] rounded-b-3xl shadow-xl border border-emerald-200 overflow-hidden relative">
           <div className="px-7 pt-9 pb-8 text-center space-y-5 relative z-10">
             <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto shadow-xs">
@@ -38,29 +44,58 @@ export const LoginPage = () => {
                 {siteSettings.brandName || 'INFO UMPTKIN 2027'}
               </h1>
               <p className="text-sm font-bold text-emerald-700 mt-0.5">Login Peserta</p>
+              <p className="text-[11px] text-slate-500 mt-1">
+                Masukkan Email/No. WhatsApp dan Password yang Anda buat saat pendaftaran akun.
+              </p>
             </div>
 
+            {errorMsg && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-start gap-2 text-left">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-3.5 text-left">
-              <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="Email atau Nomor HP WhatsApp"
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
-                />
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  Email atau Nomor WhatsApp
+                </label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    required
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder="Contoh: zahra@gmail.com atau 0812xxxx"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
               </div>
 
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Password"
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
-                />
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  Password Akun
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type={showPass ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Masukkan password akun Anda"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPass(!showPass)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-700 cursor-pointer"
+                  >
+                    {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
 
               <button
@@ -71,28 +106,18 @@ export const LoginPage = () => {
               </button>
             </form>
 
-            <div className="pt-2 border-t border-slate-100 space-y-2.5">
-              <button
-                type="button"
-                onClick={() => login('Siti Aisyah Putri', 'demo')}
-                className="w-full py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Masuk Cepat (Akun Demo Peserta)</span>
-              </button>
-
+            <div className="pt-3 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => navigateTo('register')}
-                className="w-full py-2 text-xs font-bold text-slate-600 hover:text-emerald-800 flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <UserPlus className="w-3.5 h-3.5" />
-                <span>Belum punya akun? Daftar Akun Baru</span>
+                <UserPlus className="w-4 h-4 text-emerald-700" />
+                <span>Belum Punya Akun? Daftar Akun Baru</span>
               </button>
             </div>
           </div>
 
-          {/* Mosque Silhouette Footer */}
           <MosqueSkylineOrnament className="w-full h-16 text-emerald-700/25 block" />
         </div>
       </div>

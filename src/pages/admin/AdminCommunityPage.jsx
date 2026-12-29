@@ -1,7 +1,28 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Modal } from '../../components/common/Modal';
-import { Plus, Edit3, Trash2 } from 'lucide-react';
+import { Plus, Edit3, Trash2, Upload, Image as ImageIcon, Video } from 'lucide-react';
+
+const compressPhotoToDataUri = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 1280 / Math.max(1, img.naturalWidth));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.88));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 
 export const AdminCommunityPage = () => {
   const {
@@ -16,10 +37,27 @@ export const AdminCommunityPage = () => {
     announcements,
     adminAddAnnouncement,
     adminUpdateAnnouncement,
-    adminDeleteAnnouncement
+    adminDeleteAnnouncement,
+    galleryItems,
+    adminAddGalleryItem,
+    adminUpdateGalleryItem,
+    adminDeleteGalleryItem,
+    showToast
   } = useApp();
 
-  const [tab, setTab] = useState('wagroups'); // wagroups | testimonials | announcements
+  const [tab, setTab] = useState('gallery'); // gallery | wagroups | testimonials | announcements
+
+  // Gallery Modal (Revisi A.19: Foto & Video Galeri Bimbel)
+  const [galModal, setGalModal] = useState(false);
+  const [editingGal, setEditingGal] = useState(null);
+  const [galForm, setGalForm] = useState({
+    type: 'photo',
+    title: '',
+    category: 'Live Class Zoom',
+    date: 'Januari 2027',
+    mediaUrl: '',
+    description: ''
+  });
 
   // WA Group Modal
   const [waModal, setWaModal] = useState(false);
@@ -54,23 +92,56 @@ export const AdminCommunityPage = () => {
     content: ''
   });
 
+  const handleGalleryPhotoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const uri = await compressPhotoToDataUri(file);
+      setGalForm((prev) => ({ ...prev, mediaUrl: uri }));
+      showToast('Foto galeri berhasil diunggah!', 'success');
+    } catch {
+      showToast('Gagal membaca file foto.', 'error');
+    }
+    e.target.value = '';
+  };
+
+  const handleGalleryVideoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 4.5 * 1024 * 1024) {
+      showToast('Untuk video berdurasi panjang (>4.5 MB), silakan tempel Link YouTube / Google Drive / MP4 di kolom URL Video.', 'info');
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setGalForm((prev) => ({ ...prev, mediaUrl: reader.result }));
+        showToast('Klip video berhasil dilampirkan!', 'success');
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
   return (
     <div className="p-5 sm:p-8 space-y-6 bg-[#F0FDF4]/60 min-h-screen">
       <div>
         <h1 className="text-2xl font-black text-slate-900">
-          Kelola Grup WhatsApp, Testimoni & Pengumuman
+          Kelola Galeri Bimbel (Foto & Video), Grup WA, Testimoni & Pengumuman
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-          Atur apakah tombol Grup WA langsung membuka link undangan grup atau diarahkan ke chat WhatsApp Admin, serta kelola testimoni dan pengumuman dashboard.
+          Tambahkan foto maupun video dokumentasi pada menu Galeri Bimbel, atur Grup WhatsApp, testimoni alumni, serta pengumuman aktif.
         </p>
       </div>
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-2">
         {[
+          { id: 'gallery', label: `Galeri Bimbel — Foto & Video (${galleryItems.length})` },
           { id: 'wagroups', label: `Grup WhatsApp (${waGroups.length})` },
           { id: 'testimonials', label: `Testimoni (${testimonials.length})` },
-          { id: 'announcements', label: `Pengumuman Dashboard (${announcements.length})` }
+          { id: 'announcements', label: `Pengumuman (${announcements.length})` }
         ].map((t) => (
           <button
             key={t.id}
@@ -86,6 +157,96 @@ export const AdminCommunityPage = () => {
           </button>
         ))}
       </div>
+
+      {/* TAB 0: GALERI BIMBEL (FOTO & VIDEO) - Revisi A.19 */}
+      {tab === 'gallery' && (
+        <div className="space-y-4">
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setEditingGal(null);
+                setGalForm({
+                  type: 'photo',
+                  title: '',
+                  category: 'Live Class Zoom',
+                  date: 'Januari 2027',
+                  mediaUrl: '',
+                  description: ''
+                });
+                setGalModal(true);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer"
+            >
+              <Plus className="w-4 h-4" /> Tambah Foto / Video Galeri Bimbel
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {galleryItems.map((g) => (
+              <div
+                key={g.id}
+                className="bg-white rounded-3xl p-4 border border-emerald-100 shadow-2xs flex flex-col justify-between space-y-3"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                        g.type === 'video'
+                          ? 'bg-amber-100 text-amber-900'
+                          : 'bg-emerald-100 text-emerald-800'
+                      }`}
+                    >
+                      {g.type === 'video' ? (
+                        <>
+                          <Video className="w-3 h-3" /> Video
+                        </>
+                      ) : (
+                        <>
+                          <ImageIcon className="w-3 h-3" /> Foto
+                        </>
+                      )}
+                    </span>
+                    <span className="text-[10px] font-bold text-slate-400">{g.date}</span>
+                  </div>
+
+                  {g.type === 'photo' && g.mediaUrl && (
+                    <img
+                      src={g.mediaUrl}
+                      alt={g.title}
+                      className="w-full h-44 object-contain bg-slate-50 rounded-2xl border border-slate-100"
+                    />
+                  )}
+
+                  <h3 className="text-sm font-black text-slate-900">{g.title}</h3>
+                  <p className="text-xs text-slate-500 line-clamp-2">{g.description}</p>
+                </div>
+
+                <div className="pt-2 border-t border-slate-100 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingGal(g);
+                      setGalForm({ ...g });
+                      setGalModal(true);
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-900 text-xs font-extrabold cursor-pointer"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" /> Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => adminDeleteGalleryItem(g.id)}
+                    className="p-1.5 rounded-xl bg-rose-50 text-rose-700 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* TAB 1: WA GROUPS */}
       {tab === 'wagroups' && (
@@ -220,7 +381,7 @@ export const AdminCommunityPage = () => {
               type="button"
               onClick={() => {
                 setEditingAnn(null);
-                setAnnForm({ title: '', date: '27 Des 2026', content: '' });
+                setAnnForm({ title: '', date: '29 Des 2026', content: '' });
                 setAnnModal(true);
               }}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold cursor-pointer"
@@ -266,6 +427,147 @@ export const AdminCommunityPage = () => {
         </div>
       )}
 
+      {/* Modal Galeri Bimbel (Foto & Video) */}
+      <Modal
+        isOpen={galModal}
+        onClose={() => setGalModal(false)}
+        title={editingGal ? 'Edit Konten Galeri Bimbel' : 'Tambah Foto / Video Galeri Bimbel'}
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (editingGal) adminUpdateGalleryItem(galForm);
+            else adminAddGalleryItem(galForm);
+            setGalModal(false);
+          }}
+          className="space-y-3 text-xs"
+        >
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">Jenis Media</label>
+              <select
+                value={galForm.type}
+                onChange={(e) => setGalForm({ ...galForm, type: e.target.value, mediaUrl: '' })}
+                className="w-full px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-300 font-extrabold text-emerald-900"
+              >
+                <option value="photo">Foto Dokumentasi</option>
+                <option value="video">Video Dokumentasi</option>
+              </select>
+            </div>
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">Kategori / Label</label>
+              <input
+                type="text"
+                value={galForm.category}
+                onChange={(e) => setGalForm({ ...galForm, category: e.target.value })}
+                placeholder="Live Class Zoom"
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="font-bold text-slate-700 block mb-1">Judul Foto / Video</label>
+            <input
+              type="text"
+              required
+              value={galForm.title}
+              onChange={(e) => setGalForm({ ...galForm, title: e.target.value })}
+              placeholder="Contoh: Sesi Live Zoom Bedah Soal UMPTKIN Batch 1"
+              className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
+            />
+          </div>
+
+          {galForm.type === 'photo' ? (
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <label className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-700 text-white font-extrabold cursor-pointer">
+                <Upload className="w-3.5 h-3.5" />
+                <span>Upload Foto dari Perangkat</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleGalleryPhotoUpload}
+                  className="hidden"
+                />
+              </label>
+              <input
+                type="text"
+                value={galForm.mediaUrl?.startsWith('data:') ? '' : galForm.mediaUrl || ''}
+                onChange={(e) => setGalForm({ ...galForm, mediaUrl: e.target.value })}
+                placeholder="Atau tempel URL foto (https://...)"
+                className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200"
+              />
+              {galForm.mediaUrl && (
+                <img
+                  src={galForm.mediaUrl}
+                  alt="Preview"
+                  className="max-h-36 mx-auto object-contain rounded-xl"
+                />
+              )}
+            </div>
+          ) : (
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <label className="font-bold text-slate-700 block">
+                Link Video YouTube / MP4 (Disarankan) atau Upload Klip Pendek
+              </label>
+              <input
+                type="text"
+                value={galForm.mediaUrl?.startsWith('data:') ? '' : galForm.mediaUrl || ''}
+                onChange={(e) => setGalForm({ ...galForm, mediaUrl: e.target.value })}
+                placeholder="Contoh: https://www.youtube.com/watch?v=... atau link .mp4"
+                className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200"
+              />
+              <label className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 font-bold cursor-pointer">
+                <Upload className="w-3.5 h-3.5" />
+                <span>Atau Upload File Video MP4 Pendek (&lt;4.5 MB)</span>
+                <input
+                  type="file"
+                  accept="video/*"
+                  onChange={handleGalleryVideoUpload}
+                  className="hidden"
+                />
+              </label>
+            </div>
+          )}
+
+          <div>
+            <label className="font-bold text-slate-700 block mb-1">Tanggal / Periode</label>
+            <input
+              type="text"
+              value={galForm.date}
+              onChange={(e) => setGalForm({ ...galForm, date: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
+            />
+          </div>
+
+          <div>
+            <label className="font-bold text-slate-700 block mb-1">Deskripsi Singkat</label>
+            <textarea
+              rows={2}
+              value={galForm.description}
+              onChange={(e) => setGalForm({ ...galForm, description: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setGalModal(false)}
+              className="px-4 py-2 rounded-xl bg-slate-100 font-bold cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              className="px-5 py-2 rounded-xl bg-emerald-700 text-white font-extrabold cursor-pointer"
+            >
+              Simpan ke Galeri Bimbel
+            </button>
+          </div>
+        </form>
+      </Modal>
+
       {/* Modal WA Group */}
       <Modal
         isOpen={waModal}
@@ -294,7 +596,7 @@ export const AdminCommunityPage = () => {
 
           <div>
             <label className="font-bold text-slate-700 block mb-1">
-              Cara Gabung Peserta (Bisa pilih langsung link grup atau arahkan ke WA Admin)
+              Cara Gabung Peserta
             </label>
             <select
               value={waForm.joinMode}
