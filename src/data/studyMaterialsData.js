@@ -1,7 +1,15 @@
-// Rangkuman Materi Belajar:
+// Rangkuman Materi Belajar Format E-Book / PDF Bertingkat (Halaman 1–5 Gratis, Halaman 6+ Premium WA!)
 // A. UMPTKIN (4 Menu Subtes Resmi)
 // B. SNBT - UTBK (7 Menu Subtes Resmi)
-// Seluruh isi dapat ditambah, diedit, atau dihapus oleh Admin melalui Panel Admin.
+// Admin dapat menambah/mengedit halaman materi atau melampirkan file PDF sendiri.
+
+const build8Pages = (subtestTitle, trackLabel, topics) =>
+  topics.map((t, idx) => ({
+    pageNumber: idx + 1,
+    title: `Halaman ${idx + 1} — ${t.heading}`,
+    content: t.body,
+    formulaOrTip: t.tip
+  }));
 
 export const INITIAL_STUDY_MATERIALS = [
   // ================= A. UMPTKIN (4 MENU SUBTES) =================
@@ -12,17 +20,50 @@ export const INITIAL_STUDY_MATERIALS = [
     subtestName: 'Penalaran Akademik',
     order: 1,
     summary:
-      'Mengukur kemampuan berpikir logis, analitis, silogisme deduktif, analogi verbal, serta pola deret bilangan/huruf.',
-    keyPoints: [
-      'Modus Ponens: Jika P → Q dan P benar, maka Q pasti benar.',
-      'Modus Tollens: Jika P → Q dan ~Q benar, maka ~P pasti benar.',
-      'Kuantor Sebagian: Jika "Semua A adalah B" dan "Sebagian C adalah A", kesimpulannya "Sebagian C adalah B".',
-      'Pola Deret: Cek selisih tingkat 1, selisih tingkat 2, rasio perkalian, atau kombinasi (×2 + 1).',
-      'Inklusi-Eksklusi 2 Himpunan: n(A ∪ B) = n(A) + n(B) − n(A ∩ B).'
-    ],
-    exampleQuestion:
-      'Semua penerima beasiswa memiliki IPK ≥ 3,50. Sebagian pengurus organisasi menerima beasiswa. Simpulan: Sebagian pengurus organisasi memiliki IPK ≥ 3,50.',
-    pdfUrl: ''
+      'Modul E-Book ringkasan berpikir logis, silogisme deduktif, analogi verbal, deret angka, dan penalaran analitis SSE UMPTKIN.',
+    pdfUrl: '',
+    pages: build8Pages('Penalaran Akademik', 'UMPTKIN', [
+      {
+        heading: 'Pengantar & Peta Materi Penalaran Akademik',
+        body: 'Subtes Penalaran Akademik menguji ketajaman logika calon mahasiswa PTKIN tanpa menghafal rumus rumit. Fokus utamanya terbagi atas Penalaran Verbal (silogisme, ekuivalensi, analogi) dan Penalaran Numerik-Analitis (pola bilangan & urutan posisi).',
+        tip: 'Tips Waktu: Selesaikan soal pola bilangan & analogi di bawah 45 detik agar punya cadangan waktu untuk soal urutan posisi.'
+      },
+      {
+        heading: 'Logika Deduktif: Modus Ponens & Modus Tollens',
+        body: '1. Modus Ponens: Premis 1 (Jika P maka Q), Premis 2 (P terjadi) → Kesimpulan sah: Q terjadi.\n2. Modus Tollens: Premis 1 (Jika P maka Q), Premis 2 (Tidak Q) → Kesimpulan sah: Tidak P.\n3. Silogisme Hipotetis: (Jika P maka Q) dan (Jika Q maka R) → Kesimpulan: Jika P maka R.',
+        tip: 'Hati-hati Jebakan: Jika diketahui "Tidak P", kita TIDAK BOLEH menyimpulkan "Tidak Q".'
+      },
+      {
+        heading: 'Penarikan Kesimpulan Kuantor (Semua & Sebagian)',
+        body: 'Aturan Emas Kuantor:\n• Semua A adalah B + Sebagian C adalah A → Sebagian C adalah B.\n• Semua A adalah B + Semua B adalah C → Semua A adalah C.\n• Jika salah satu premis berkuantor "Sebagian/Beberapa", maka kesimpulan WAJIB memuat kata "Sebagian/Beberapa".',
+        tip: 'Jangan pernah memilih opsi jawaban "Semua..." apabila salah satu kalimat soal menggunakan kata "Sebagian".'
+      },
+      {
+        heading: 'Strategi Pola Deret Bilangan & Huruf',
+        body: 'Langkah cepat membaca barisan bilangan:\n1. Cek selisih tetap (+4, +4, +4) atau selisih bertingkat (+2, +4, +6, +8).\n2. Cek rasio perkalian atau kombinasi seperti ×2 + 1 (contoh: 3, 7, 15, 31, 63 → 127).\n3. Jika barisan panjang (≥7 suku), cek pola lompat satu suku (larik ganjil & larik genap).',
+        tip: 'Konversi huruf ke angka untuk deret abjad: A=1, E=5, J=10, O=15, T=20, Z=26.'
+      },
+      {
+        heading: 'Analogi Verbal & Prinsip Himpunan Dua Kegiatan',
+        body: 'Untuk soal analogi "Dokter : Pasien", buat kalimat penghubung spesifik: "Dokter menangani Pasien" → sepadan dengan "Hakim menangani Perkara".\nUntuk soal himpunan dua kegiatan: Total = n(A) + n(B) − n(Keduanya) + n(Tidak Keduanya).',
+        tip: 'Contoh Tryout 1: 18 ikut debat, 15 karya tulis, 7 ikut keduanya → Total anggota = 18 + 15 − 7 = 26 orang.'
+      },
+      {
+        heading: 'Penalaran Analitis: Duduk Berjajar & Meja Bundar (Premium)',
+        body: 'Teknik matriks posisi untuk 5–8 objek duduk berjajar maupun melingkar, syarat bersebelahan vs tidak boleh bersebelahan, serta penjadwalan hari.',
+        tip: 'Modul Lengkap E-Book Premium INFO UMPTKIN 2027.'
+      },
+      {
+        heading: 'Evaluasi Argumen: Memperkuat, Memperlemah & Asumsi (Premium)',
+        body: 'Cara membedakan fakta penguat sebab-akibat, variabel perancu (confounding factor), serta menemukan asumsi tersembunyi penulis.',
+        tip: 'Modul Lengkap E-Book Premium INFO UMPTKIN 2027.'
+      },
+      {
+        heading: 'Bank Latihan HOTS Penalaran Akademik + Pembahasan Kilat (Premium)',
+        body: '30 paket latihan soal HOTS Penalaran Akademik terbaru beserta trik eliminasi opsi pengecoh dalam 20 detik.',
+        tip: 'Modul Lengkap E-Book Premium INFO UMPTKIN 2027.'
+      }
+    ])
   },
   {
     id: 'MAT-UMP-2',
@@ -31,17 +72,50 @@ export const INITIAL_STUDY_MATERIALS = [
     subtestName: 'Penalaran Matematika',
     order: 2,
     summary:
-      'Mengukur kemampuan pemecahan masalah kuantitatif kontekstual: aritmatika sosial, rasio, aljabar, geometri, statistika, dan peluang.',
-    keyPoints: [
-      'Diskon & Kenaikan Bertingkat: Harga akhir = Harga awal × (1 + p%) × (1 − d%).',
-      'Rata-rata Gabungan: Total Nilai = Rata-rata × Banyak Data.',
-      'Barisan Aritmetika: Un = a + (n − 1)b; Jumlah Sn = n/2 × (2a + (n − 1)b).',
-      'Kecepatan Rata-rata: Jarak (s) = Kecepatan (v) × Waktu (t).',
-      'Peluang Kejadian A: P(A) = n(A) / n(S), dengan 0 ≤ P(A) ≤ 1.'
-    ],
-    exampleQuestion:
-      'Harga buku Rp80.000 diskon 15% → potongan Rp12.000 → harga bayar Rp68.000.',
-    pdfUrl: ''
+      'Modul E-Book aritmatika sosial, rasio perbandingan, persamaan linear, geometri, statistika rata-rata, dan peluang.',
+    pdfUrl: '',
+    pages: build8Pages('Penalaran Matematika', 'UMPTKIN', [
+      {
+        heading: 'Konsep Aritmatika Sosial & Diskon Bertingkat',
+        body: 'Potongan harga (diskon) d% dari harga awal H menghasilkan Harga Bayar = H × (100% − d%).\nJika harga dinaikkan p% lalu didiskon d%, rumusnya: H_akhir = H × (1 + p/100) × (1 − d/100). Kenaikan 10% lalu diskon 10% TIDAK kembali ke harga semula melainkan menjadi 99% dari harga awal!',
+        tip: 'Contoh: Rp200.000 naik 10% jadi Rp220.000 → diskon 10% menjadi Rp198.000.'
+      },
+      {
+        heading: 'Rasio, Proporsi & Perbandingan Senilai / Berbalik Nilai',
+        body: '• Perbandingan Senilai (jarak vs waktu, jumlah barang vs harga): a₁/a₂ = b₁/b₂.\n• Perbandingan Berbalik Nilai (jumlah pekerja vs hari selesai, kecepatan vs waktu): a₁ × b₁ = a₂ × b₂.\n• Pembagian Rasio A : B = m : n dari total T → Bagian B = [n / (m + n)] × T.',
+        tip: 'Contoh: Rasio L : P = 3 : 5 dari 32 mahasiswa → Perempuan = (5/8) × 32 = 20 orang.'
+      },
+      {
+        heading: 'Statistika Rata-rata & Nilai Susulan',
+        body: 'Jumlah seluruh nilai = Rata-rata × Banyak data.\nUntuk mencari satu nilai yang belum diketahui dari rata-rata gabungan:\nNilai Baru = (Rata-rata Akhir × n_akhir) − (Rata-rata Awal × n_awal).',
+        tip: 'Trik Selisih Cepat: Nilai Baru = Rata-rata Lama + n_akhir × (Rata-rata Baru − Rata-rata Lama).'
+      },
+      {
+        heading: 'Persamaan Linear, Barisan Aritmetika & Geometri Dasar',
+        body: '• Persamaan Linear: Pindahkan konstanta, cari nilai x, lalu substitusikan ke bentuk yang ditanyakan (misal 2x+5=17 → x=6 → 3x−4=14).\n• Barisan Aritmetika: Un = a + (n − 1)b.\n• Luas & Keliling Persegi Panjang: L = p × l dan K = 2(p + l).',
+        tip: 'Barisan 5, 9, 13, 17 memiliki a = 5, b = 4 → Suku ke-10 = 5 + 9(4) = 41.'
+      },
+      {
+        heading: 'Teori Peluang & Proporsi Persentase Bertahap',
+        body: 'Peluang muncul kejadian A pada ruang sampel S adalah P(A) = n(A) / n(S).\nContoh pelemparan 1 dadu: angka genap {2, 4, 6} ada 3 dari 6 sisi → P = 3/6 = 1/2.\nPersentase bertahap: 25% dari 40 siswa = 10 siswa; 40% dari 10 siswa = 4 siswa.',
+        tip: 'Pastikan hasil peluang selalu berada di rentang 0 sampai 1.'
+      },
+      {
+        heading: 'Sistem Persamaan Linear Dua Variabel & Soal Cerita Zakat/Muamalah (Premium)',
+        body: 'Metode eliminasi kilat tanpa mencari kedua variabel satu per satu serta perhitungan nisab zakat mal 2,5% dan bagi hasil mudharabah.',
+        tip: 'Modul Lengkap E-Book Premium INFO UMPTKIN 2027.'
+      },
+      {
+        heading: 'Kombinatorika, Permutasi & Pemilihan Delegasi Bersyarat (Premium)',
+        body: 'Membedakan kapan memakai Permutasi (urutan diperhatikan) vs Kombinasi (tim/delegasi) beserta teknik komplemen "minimal 1 putri".',
+        tip: 'Modul Lengkap E-Book Premium INFO UMPTKIN 2027.'
+      },
+      {
+        heading: 'Paket Drill 40 Soal Penalaran Matematika SSE UMPTKIN (Premium)',
+        body: 'Kumpulan soal cerita numerasi konteks kampus PTKIN lengkap dengan pembahasan langkah demi langkah.',
+        tip: 'Modul Lengkap E-Book Premium INFO UMPTKIN 2027.'
+      }
+    ])
   },
   {
     id: 'MAT-UMP-3',
@@ -50,17 +124,50 @@ export const INITIAL_STUDY_MATERIALS = [
     subtestName: 'Literasi Membaca (Indonesia, Inggris, Arab)',
     order: 3,
     summary:
-      'Mengukur pemahaman gagasan utama, simpulan kritis, kalimat efektif Bahasa Indonesia, reading comprehension Bahasa Inggris, dan wacana dasar Bahasa Arab.',
-    keyPoints: [
-      'Bahasa Indonesia: Gagasan utama berada pada kalimat utama (awal/akhir paragraf); hindari pemborosan kata pada kalimat efektif.',
-      'Bahasa Inggris: Main idea merangkum keseluruhan isi teks; perhatikan subject-verb agreement & conditional sentences.',
-      'Bahasa Arab: Kuasai kata tanya dasar — أَيْنَ (di mana), مَا/مَاذَا (apa), مَنْ (siapa), مَتَى (kapan), كَيْفَ (bagaimana).',
-      'Kesesuaian Na’at-Man’ut & Mubtada-Khabar: Misal اللُّغَةُ الْعَرَبِيَّةُ جَمِيلَةٌ (muannats dengan ta’ marbuthah).',
-      'Mufradat Kampus & Ibadah: مَكْتَبَةٌ (perpustakaan), يَقْرَأُ (membaca), يَكْتُبُ (menulis), كَبِيرٌ >< صَغِيرٌ.'
-    ],
-    exampleQuestion:
-      '«يَذْهَبُ أَحْمَدُ إِلَى الْمَكْتَبَةِ كُلَّ يَوْمٍ» artinya: Ahmad pergi ke perpustakaan setiap hari.',
-    pdfUrl: ''
+      'Modul E-Book terpadu Literasi Bahasa Indonesia, Reading Comprehension Bahasa Inggris, dan Wacana Dasar Bahasa Arab PTKIN.',
+    pdfUrl: '',
+    pages: build8Pages('Literasi Membaca', 'UMPTKIN', [
+      {
+        heading: 'Bahasa Indonesia: Gagasan Utama & Simpulan Kritis',
+        body: 'Gagasan utama merangkum inti seluruh paragraf dan terletak pada kalimat utama (deduktif di awal, atau induktif ditandai kata "Oleh karena itu / Jadi" di akhir). Simpulan kritis harus mencakup seluruh poin penting bacaan tanpa menambah asumsi luar.',
+        tip: 'Baca kalimat pertama dan kalimat terakhir paragraf lebih dulu sebelum melihat opsi A–E.'
+      },
+      {
+        heading: 'Bahasa Indonesia: Kalimat Efektif & Paragraf Argumentasi',
+        body: 'Ciri Kalimat Efektif:\n1. Memiliki Subjek & Predikat jelas.\n2. Hemat kata — hindari jamak ganda ("para mahasiswa-mahasiswa", "banyak buku-buku") dan sinonim beruntun ("adalah merupakan", "demi untuk").\n3. Dalam teks argumentasi, data dan fakta berfungsi memperkuat alasan & mendukung klaim penulis.',
+        tip: 'Coret segera pilihan jawaban yang memakai kata "para" sekaligus kata ulang.'
+      },
+      {
+        heading: 'Bahasa Inggris: Main Idea, Detail & Vocabulary in Context',
+        body: '• Main Idea: Cari kalimat yang mencakup keseluruhan manfaat/topik teks, bukan sekadar satu contoh kecil.\n• Closest in Meaning: Uji substitusi kata ke dalam kalimat asli (misal "develop communication skills" → "improve").\n• Detail Question: Cocokkan kata kunci pertanyaan langsung ke kalimat spesifik di teks.',
+        tip: 'Hindari opsi ekstrem berbahasa Inggris yang memuat kata "only", "never", atau "waste of time".'
+      },
+      {
+        heading: 'Bahasa Inggris: Simple Present & Conditional Sentences',
+        body: '• Simple Present: Subjek tunggal orang ketiga (He / She / It) menggunakan kata kerja berakhiran -s/-es (Contoh: "She goes to the library every day").\n• Conditional Tipe 0 / 1: "If + Simple Present, Subject + Simple Present / will + V1" (Contoh: "If students study consistently, they achieve better results").',
+        tip: 'Perhatikan kata keterangan waktu seperti "every day", "consistently", atau "usually".'
+      },
+      {
+        heading: 'Bahasa Arab Dasar: Kata Tanya & Mufradat Kampus',
+        body: 'Kata Tanya Kunci Wacana Arab:\n• أَيْنَ (Ayna = Di mana) → Jawaban diawali إِلَى (ke) atau فِي (di).\n• مَا / مَاذَا (Apa), مَنْ (Siapa), مَتَى (Kapan), كَيْفَ (Bagaimana).\nKosakata Wajib: مَكْتَبَةٌ (Perpustakaan), مَدْرَسَةٌ (Sekolah), يَقْرَأُ (Membaca), يَكْتُبُ (Menulis), مُلَخَّصَاتٌ (Ringkasan), كَبِيرٌ (Besar) >< صَغِيرٌ (Kecil).',
+        tip: 'Kalimat «اللُّغَةُ الْعَرَبِيَّةُ جَمِيلَةٌ» bermakna "Bahasa Arab itu indah".'
+      },
+      {
+        heading: 'Qawa’id Praktis: Mudzakkar-Muannats & Fi’il Mudhari’ (Premium)',
+        body: 'Tabel cepat mencocokkan dhamir pelaku dengan awalan huruf mudhara’ah (أ - ن - ي - ت) serta kesesuaian sifat (na’at-man’ut) bertanda ta’ marbuthah.',
+        tip: 'Modul Lengkap E-Book Premium INFO UMPTKIN 2027.'
+      },
+      {
+        heading: '100 Kosakata Bahasa Arab Paling Sering Keluar di UMPTKIN (Premium)',
+        body: 'Daftar tematik kosakata pendidikan, ibadah, keluarga, profesi, dan antonim-sinonim populer soal SSE PTKIN.',
+        tip: 'Modul Lengkap E-Book Premium INFO UMPTKIN 2027.'
+      },
+      {
+        heading: 'Simulasi Teks Panjang 3 Bahasa + Pembahasan Terjemah Per Kata (Premium)',
+        body: 'Latihan terpadu wacana Indonesia, Inggris, dan Arab berharakat maupun gundul tingkat dasar-menengah.',
+        tip: 'Modul Lengkap E-Book Premium INFO UMPTKIN 2027.'
+      }
+    ])
   },
   {
     id: 'MAT-UMP-4',
@@ -69,144 +176,110 @@ export const INITIAL_STUDY_MATERIALS = [
     subtestName: 'Literasi Ajaran Islam',
     order: 4,
     summary:
-      'Mengukur penguasaan dasar Al-Qur’an & Tajwid, Ulumul Hadis, Akidah Akhlak, Fikih Ibadah & Muamalah, Moderasi Beragama, serta Sejarah Kebudayaan Islam.',
-    keyPoints: [
-      'Sumber Hukum Islam: Al-Qur’an (utama), Hadis (penjelas/bayan), Ijma’, dan Qiyas.',
-      'Hukum Nun Sukun/Tanwin: Izhar (ح خ ع غ ه ء), Idgham, Iqlab (bertemu ب menjadi mim berdengung), Ikhfa.',
-      'Sifat Wajib Rasul: Shiddiq (jujur), Amanah (terpercaya), Tabligh (menyampaikan), Fathanah (cerdas).',
-      'Moderasi Beragama (Wasathiyah): Toleransi (tasamuh) menghormati sesama dalam urusan sosial tanpa mencampuradukkan akidah.',
-      'Ayat-ayat Kunci: QS Al-‘Alaq 1–5 (wahyu pertama), QS Al-Baqarah 183 (tujuan puasa: takwa), QS Al-Hujurat 13 (lita’arafu / saling mengenal).'
-    ],
-    exampleQuestion:
-      'Nun sukun/tanwin bertemu huruf ب seperti pada مِنْ بَعْدِ dibaca dengan hukum Iqlab.',
-    pdfUrl: ''
+      'Modul E-Book Al-Qur’an & Tajwid, Ulumul Hadis, Akidah Akhlak, Fikih Ibadah & Muamalah, Moderasi Beragama, dan SKI.',
+    pdfUrl: '',
+    pages: build8Pages('Literasi Ajaran Islam', 'UMPTKIN', [
+      {
+        heading: 'Sumber Hukum Islam: Al-Qur’an, Hadis, Ijma’ & Qiyas',
+        body: '1. Al-Qur’an: Sumber hukum pertama dan utama umat Islam. Wahyu pertama adalah QS Al-‘Alaq ayat 1–5.\n2. Hadis / Sunnah: Sumber kedua yang berfungsi sebagai bayan (penjelas, perinci, dan penguat) ajaran Al-Qur’an.\n3. Ijma’ (kesepakatan ulama) & Qiyas (analogi hukum karena kesamaan ‘illat).',
+        tip: 'Ingat urutan hierarki sumber hukum Islam: Al-Qur’an → Hadis → Ijma’ → Qiyas.'
+      },
+      {
+        heading: 'Hukum Bacaan Tajwid: Nun Sukun/Tanwin & Mim Sukun',
+        body: '• Izhar Halqi: Bertemu 6 huruf tenggorokan (ء هـ ع ح غ خ) dibaca jelas.\n• Idgham Bighunnah (ي ن م و) & Bilaghunnah (ل ر).\n• Iqlab: Bertemu huruf ب (ba’), bunyi berubah menjadi mim samar disertai dengung.\n• Ikhfa Haqiqi: Bertemu 15 huruf sisanya, dibaca samar berdengung.',
+        tip: 'Hafalan cepat Iqlab: hanya memiliki 1 huruf saja, yaitu ب (ba’).'
+      },
+      {
+        heading: 'Akidah & Akhlak: Rukun Iman, Malaikat & Sifat Rasul',
+        body: '• Malaikat Penyampai Wahyu: Jibril (Mikail: rezeki, Israfil: sangkakala, Izrail: pencabut nyawa, Raqib-Atid: pencatat amal).\n• Sifat Wajib Rasul: Shiddiq (jujur/benar), Amanah (dapat dipercaya), Tabligh (menyampaikan), Fathanah (cerdas).\n• Contoh Amanah di kampus: mengelola dana kegiatan sesuai kesepakatan.',
+        tip: 'Bedakan Shiddiq (jujur dalam perkataan/perbuatan) dengan Amanah (menjaga titipan/kepercayaan).'
+      },
+      {
+        heading: 'Fikih Ibadah & Muamalah: Rukun Islam, Zakat, Puasa & Jual Beli',
+        body: '• Urutan Rukun Islam: (1) Syahadat, (2) Salat, (3) Zakat, (4) Puasa Ramadan, (5) Haji bagi yang mampu.\n• Zakat Fitrah: Ditunaikan pada bulan Ramadan hingga sebelum salat Idulfitri.\n• Tujuan Puasa (QS Al-Baqarah: 183): Membentuk pribadi bertakwa (la’allakum tattaqun).\n• Prinsip Muamalah: Kejujuran, keadilan, transparan, dan saling ridha.',
+        tip: 'Setiap transaksi yang mengandung gharar (ketidakjelasan/penipuan) dan riba dilarang dalam muamalah.'
+      },
+      {
+        heading: 'Moderasi Beragama (Wasathiyah), Ukhuwah & Sejarah Hijriah',
+        body: '• Toleransi (Tasamuh): Menghormati pemeluk agama lain dan bekerja sama dalam urusan sosial tanpa mengorbankan/mencampuradukkan akidah.\n• QS Al-Hujurat ayat 13: Manusia diciptakan berbangsa-bangsa dan bersuku-suku agar saling mengenal (lita’arafu).\n• Ukhuwah Islamiyah: Persaudaraan sesama umat Islam (Wathaniyah: sebangsa, Insaniyah/Basyariyah: sesama manusia).\n• Kalender Hijriah: Didasarkan pada peristiwa hijrah Nabi Muhammad saw. dari Makkah ke Madinah.',
+        tip: 'Tema Moderasi Beragama selalu keluar setiap tahun pada seleksi resmi Kemenag RI!'
+      },
+      {
+        heading: 'Fikih Mawaris (Waris), Munakahat & Ekonomi Syariah Kontemporer (Premium)',
+        body: 'Ringkasan ahli waris dzawil furudh, rukun nikah, serta akad mudharabah, musyarakah, murabahah, dan wakaf uang.',
+        tip: 'Modul Lengkap E-Book Premium INFO UMPTKIN 2027.'
+      },
+      {
+        heading: 'Sejarah Peradaban Islam: Khulafaur Rasyidin hingga Islam Nusantara (Premium)',
+        body: 'Peta capaian masa Abu Bakar, Umar, Utsman, Ali, Dinasti Umayyah-Abbasiyah, serta jalur masuknya Islam & peran Wali Songo di Indonesia.',
+        tip: 'Modul Lengkap E-Book Premium INFO UMPTKIN 2027.'
+      },
+      {
+        heading: 'Paket Prediksi 50 Soal Literasi Ajaran Islam & Ayat Tematik (Premium)',
+        body: 'Kumpulan ayat-ayat Al-Qur’an bertema ilmu pengetahuan, keadilan, musyawarah, dan lingkungan hidup beserta tafsir ringkasnya.',
+        tip: 'Modul Lengkap E-Book Premium INFO UMPTKIN 2027.'
+      }
+    ])
   },
 
   // ================= B. SNBT - UTBK (7 MENU SUBTES) =================
-  {
-    id: 'MAT-SNBT-1',
+  ...[
+    ['MAT-SNBT-1', 'SNBT-PU', '1. Penalaran Umum (PU)', 'Penalaran Induktif, Deduktif, dan Kuantitatif untuk mengevaluasi argumen serta tren tabel/grafik.'],
+    ['MAT-SNBT-2', 'SNBT-PPU', '2. Pengetahuan & Pemahaman Umum (PPU)', 'Keluasan kosakata, makna kontekstual, sinonim-antonim, frasa setara, dan hubungan antarkalimat.'],
+    ['MAT-SNBT-3', 'SNBT-PBM', '3. Pemahaman Bacaan & Menulis (PBM)', 'Kaidah EYD Edisi V, kata baku, tanda baca koma/titik, huruf kapital, dan kepaduan kalimat efektif.'],
+    ['MAT-SNBT-4', 'SNBT-PK', '4. Pengetahuan Kuantitatif (PK)', 'Konsep aljabar, fungsi komposisi-invers, geometri bidang, peluang, dan analisis kecukupan dua pernyataan data.'],
+    ['MAT-SNBT-5', 'SNBT-LBI', '5. Literasi dalam Bahasa Indonesia (LBI)', 'Evaluasi bacaan panjang sains-humaniora, tabel pernyataan Benar/Salah sesuai wacana, serta sintesis dua teks.'],
+    ['MAT-SNBT-6', 'SNBT-LBE', '6. Literasi dalam Bahasa Inggris (LBE)', 'Reading comprehension akademik & opinion thread: author’s purpose, tone, inference, dan restatement.'],
+    ['MAT-SNBT-7', 'SNBT-PM', '7. Penalaran Matematika (PM)', 'Pemodelan matematika situasi dunia nyata (tarif, optimasi kapasitas, geometri ruang, dan perbandingan skala).']
+  ].map(([id, code, name, summary], sIdx) => ({
+    id,
     track: 'SNBT',
-    subtestCode: 'SNBT-PU',
-    subtestName: '1. Penalaran Umum (PU)',
-    order: 1,
-    summary:
-      'Meliputi Penalaran Induktif, Penalaran Deduktif, dan Penalaran Kuantitatif untuk mengevaluasi argumen serta pola data.',
-    keyPoints: [
-      'Penalaran Deduktif: Gunakan ekuivalensi implikasi P → Q ≡ ~Q → ~P ≡ ~P ∨ Q.',
-      'Memperkuat & Memperlemah Argumen: Cari fakta yang mendukung/mematahkan asumsi penghubung sebab-akibat.',
-      'Penalaran Induktif: Generalisasi berdasarkan kecenderungan data tabel atau grafik tanpa melompat melampaui bukti.',
-      'Penalaran Kuantitatif: Operasi cepat pecahan, rasio, dan pola barisan dua larik.'
-    ],
-    exampleQuestion:
-      'Jika ekspor naik maka cadangan devisa meningkat. Cadangan devisa tidak meningkat → Ekspor tidak naik.',
-    pdfUrl: ''
-  },
-  {
-    id: 'MAT-SNBT-2',
-    track: 'SNBT',
-    subtestCode: 'SNBT-PPU',
-    subtestName: '2. Pengetahuan & Pemahaman Umum (PPU)',
-    order: 2,
-    summary:
-      'Mengukur keluasan kosakata, makna kontekstual, sinonim-antonim, hubungan antarkalimat, dan makna imbuhan/frasa.',
-    keyPoints: [
-      'Makna Leksikal vs Kontekstual: Makna kata sangat bergantung pada kalimat tempat kata tersebut digunakan.',
-      'Perubahan Makna: Meluas, menyempit, ameliorasi, peyorasi, sinestesia, dan asosiasi.',
-      'Hubungan Antarkalimat: Penegasan (bahkan), pertentangan (namun, akan tetapi), konsekuensi (oleh sebab itu).',
-      'Pola Frasa Setara: Pastikan struktur frase berpasangan memiliki kelas kata yang sejajar.'
-    ],
-    exampleQuestion:
-      'Kata "mereduksi" dalam konteks kebijakan emisi bermakna "mengurangi/menekan".',
-    pdfUrl: ''
-  },
-  {
-    id: 'MAT-SNBT-3',
-    track: 'SNBT',
-    subtestCode: 'SNBT-PBM',
-    subtestName: '3. Pemahaman Bacaan & Menulis (PBM)',
-    order: 3,
-    summary:
-      'Mengukur kaidah EYD Edisi V, tanda baca, huruf kapital/miring, kata baku, kepaduan paragraf, dan kalimat efektif.',
-    keyPoints: [
-      'Kata Baku Penting: "praktik", "risiko", "sistem", "analisis", "kualitas", "aktivitas", "objektif", "hierarki".',
-      'Penulisan "di": Dipisah jika menunjukkan tempat (di kampus, di rumah); digabung jika awalan pasif (ditulis, dibaca).',
-      'Kalimat Efektif: Wajib memiliki minimal Subjek + Predikat jelas, hemat kata, dan paralel.',
-      'Tanda Koma: Dipakai sebelum konjungsi intrakalimat pertentangan (..., tetapi / ..., sedangkan) dan setelah konjungsi antarkalimat (Oleh karena itu, ...).'
-    ],
-    exampleQuestion:
-      'Penulisan yang baku menurut EYD V: "Para peneliti menganalisis risiko sistemik di laboratorium."',
-    pdfUrl: ''
-  },
-  {
-    id: 'MAT-SNBT-4',
-    track: 'SNBT',
-    subtestCode: 'SNBT-PK',
-    subtestName: '4. Pengetahuan Kuantitatif (PK)',
-    order: 4,
-    summary:
-      'Mengukur konsep matematika murni & kecukupan data: aljabar, fungsi, matriks, geometri koordinat, himpunan, dan peluang.',
-    keyPoints: [
-      'Kecukupan Data (Pernyataan 1 & 2): Uji pernyataan (1) saja dulu, lalu pernyataan (2) saja secara terpisah sebelum menggabungkannya.',
-      'Fungsi Komposisi & Invers: (f ∘ g)(x) = f(g(x)); jika f(x) = (ax+b)/(cx+d) maka f⁻¹(x) = (−dx+b)/(cx−a).',
-      'Persamaan Kuadrat ax² + bx + c = 0: x₁ + x₂ = −b/a dan x₁ · x₂ = c/a.',
-      'Sudut & Segitiga: Jumlah sudut segitiga 180°, teorema Pythagoras a² + b² = c².'
-    ],
-    exampleQuestion:
-      'Jika f(x) = 2x + 3 dan g(x) = x − 1, maka (f ∘ g)(4) = f(3) = 9.',
-    pdfUrl: ''
-  },
-  {
-    id: 'MAT-SNBT-5',
-    track: 'SNBT',
-    subtestCode: 'SNBT-LBI',
-    subtestName: '5. Literasi dalam Bahasa Indonesia (LBI)',
-    order: 5,
-    summary:
-      'Mengukur kemampuan memahami, mengevaluasi, dan merefleksikan teks panjang (sains populer, sosial humaniora, sastra, dan infografik).',
-    keyPoints: [
-      'Baca pertanyaan lebih dulu sebelum memindai (scanning) kata kunci pada bacaan panjang.',
-      'Pernyataan Benar/Salah Berdasarkan Teks: Jangan gunakan asumsi luar yang tidak tertulis atau tersirat di bacaan.',
-      'Sikap & Nada Penulis: Optimistis, kritis, netral/informatif, prihatin, atau persuasif.',
-      'Sintesis Dua Teks: Temukan persamaan topik dan perbedaan sudut pandang antara Teks 1 dan Teks 2.'
-    ],
-    exampleQuestion:
-      'Menentukan akurasi lima pernyataan tabel Benar/Salah berdasarkan wacana kebijakan energi terbarukan.',
-    pdfUrl: ''
-  },
-  {
-    id: 'MAT-SNBT-6',
-    track: 'SNBT',
-    subtestCode: 'SNBT-LBE',
-    subtestName: '6. Literasi dalam Bahasa Inggris (LBE)',
-    order: 6,
-    summary:
-      'Mengukur kemampuan membaca kritis teks akademik & thread diskusi berbahasa Inggris: author’s purpose, tone, inference, restatement.',
-    keyPoints: [
-      'Author’s Purpose: To inform/explain, to argue/persuade, to compare, to criticize, or to highlight.',
-      'Inference Question: Pilih kesimpulan logis terdekat dari fakta teks; hindari kata ekstrem seperti "always", "never", "completely".',
-      'Thread / Opinion Forum: Pahami siapa yang setuju (agree), menambahkan contoh, atau membantah topik pembuka.',
-      'Paraphrase / Restatement: Pertahankan inti sebab-akibat kalimat asli dengan sinonim yang setara.'
-    ],
-    exampleQuestion:
-      'Identifying which commenter in an academic forum provides empirical evidence supporting the original post.',
-    pdfUrl: ''
-  },
-  {
-    id: 'MAT-SNBT-7',
-    track: 'SNBT',
-    subtestCode: 'SNBT-PM',
-    subtestName: '7. Penalaran Matematika (PM)',
-    order: 7,
-    summary:
-      'Mengukur kemampuan memodelkan situasi dunia nyata ke dalam matematika (literasi numerasi ala PISA/AKM).',
-    keyPoints: [
-      'Terjemahkan cerita/tabel tarif/denah menjadi model persamaan atau pertidaksamaan matematika.',
-      'Perhatikan satuan ukuran (jam vs menit, meter vs cm, ribuan vs jutaan pada grafik).',
-      'Optimasi Biaya & Kapasitas: Gunakan pembulatan ke atas (ceiling) untuk jumlah kendaraan/kemasan, dan pembulatan ke bawah (floor) untuk daya beli.',
-      'Geometri Ruang Kontekstual: Volume tabung πr²t, balok p×l×t, dan perbandingan skala peta.'
-    ],
-    exampleQuestion:
-      'Menghitung kombinasi paket tiket rombongan paling hemat untuk 46 siswa berdasarkan tabel harga grup.',
-    pdfUrl: ''
-  }
+    subtestCode: code,
+    subtestName: name,
+    order: sIdx + 1,
+    summary,
+    pdfUrl: '',
+    pages: build8Pages(name, 'SNBT - UTBK', [
+      {
+        heading: `Peta Kisi-Kisi & Karakter Soal ${name}`,
+        body: `${summary} Pada UTBK-SNBT terbaru, subtes ini menekankan ketepatan penalaran konsep dibanding hafalan semata. Manajemen waktu rata-rata adalah 60–90 detik per butir soal.`,
+        tip: 'Kerjakan soal bertipe teks pendek atau tabel ringkas lebih dulu untuk mengamankan skor IRT.'
+      },
+      {
+        heading: 'Konsep Inti & Pola Pertanyaan Paling Sering Muncul (Bagian 1)',
+        body: 'Identifikasi kata kunci pada kalimat pertanyaan sebelum membaca keseluruhan pengantar soal. Eliminasi dua pilihan jawaban yang jelas menyimpang dari ruang lingkup topik utama atau melanggar kaidah dasar.',
+        tip: 'Gunakan teknik eliminasi silang agar akurasi tebakan terukur meningkat di atas 75%.'
+      },
+      {
+        heading: 'Rumus Praktis & Kaidah Baku Wajib Hafal (Bagian 2)',
+        body: 'Pahami hubungan ekuivalensi logika, struktur subjek-predikat kalimat baku EYD V, maupun sifat operasi aljabar dan proporsi. Pastikan satuan dan konteks kalimat tetap konsisten dari awal hingga simpulan akhir.',
+        tip: 'Catat kesalahan berulang pada buku saku evaluasi setiap selesai mengerjakan satu paket tryout.'
+      },
+      {
+        heading: 'Bedah Contoh Soal Standar UTBK-SNBT & Langkah Penyelesaian',
+        body: 'Langkah 1: Petakan informasi yang diketahui dari soal.\nLangkah 2: Hubungkan dengan konsep inti subtes.\nLangkah 3: Uji kecocokan hasil terhadap ke-5 opsi A–E secara objektif tanpa asumsi tambahan di luar teks/data.',
+        tip: 'Jawaban yang benar pada soal literasi selalu memiliki pijakan bukti eksplisit maupun implisit di dalam teks.'
+      },
+      {
+        heading: 'Daftar Jebakan Pengecoh (Distractor) yang Wajib Dihindari',
+        body: 'Pengecoh paling umum pada UTBK-SNBT adalah pernyataan yang terdengar benar di kehidupan sehari-hari tetapi tidak dibahas di dalam bacaan, atau hasil hitung antara yang belum disubstitusikan ke pertanyaan akhir.',
+        tip: 'Selalu baca ulang 4 kata terakhir pada kalimat pertanyaan sebelum mengklik pilihan jawaban!'
+      },
+      {
+        heading: `Strategi Skor Tinggi IRT 750+ pada ${name} (Premium)`,
+        body: 'Pembahasan mendalam bobot soal HOTS, teknik pengerjaan dua putaran, dan latihan soal prediksi intensif.',
+        tip: 'Modul Lengkap E-Book Premium INFO UMPTKIN & SNBT 2027.'
+      },
+      {
+        heading: 'Bank Rumus & Ringkasan Lengkap Satu Subtes Penuh (Premium)',
+        body: 'Rangkuman komprehensif seluruh bab dari kelas X–XII yang diringkas padat siap cetak PDF.',
+        tip: 'Modul Lengkap E-Book Premium INFO UMPTKIN & SNBT 2027.'
+      },
+      {
+        heading: 'Drill Latihan Mandiri + Kunci Pembahasan Per Opsi (Premium)',
+        body: 'Paket latihan mandiri terstruktur lengkap dengan pembahasan mengapa opsi A–E benar atau salah.',
+        tip: 'Modul Lengkap E-Book Premium INFO UMPTKIN & SNBT 2027.'
+      }
+    ])
+  }))
 ];

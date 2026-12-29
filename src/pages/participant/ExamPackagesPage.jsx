@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Modal } from '../../components/common/Modal';
+import { RequirementPosterCard } from '../../components/common/RequirementPosterCard';
 import {
   Lock,
   Unlock,
@@ -11,8 +12,9 @@ import {
   Play,
   CheckCircle2,
   Sparkles,
-  ShieldAlert,
-  Award
+  Award,
+  Image as ImageIcon,
+  RotateCw
 } from 'lucide-react';
 
 export const ExamPackagesPage = ({ category = 'tryout' }) => {
@@ -21,13 +23,15 @@ export const ExamPackagesPage = ({ category = 'tryout' }) => {
     unlockedPackages,
     redeemPackageCode,
     startExam,
+    getSavedExamForPackage,
     buildWhatsAppUrl,
     examHistory,
     currentUser,
+    siteSettings,
     navigateTo
   } = useApp();
 
-  const [selectedWaModal, setSelectedWaModal] = useState(null); // { pkg, mode: 'free' | 'paid' }
+  const [selectedWaModal, setSelectedWaModal] = useState(null); // { pkg }
   const [codeInputs, setCodeInputs] = useState({});
 
   const filtered = packages.filter((p) => p.category === category);
@@ -49,15 +53,17 @@ export const ExamPackagesPage = ({ category = 'tryout' }) => {
         <div>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold border border-emerald-200/70 mb-2">
             <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-            {isSimulasi ? 'Menu 4 • Paket Simulasi Nasional' : 'Menu 2 • Paket Tryout Resmi 2027'}
+            {isSimulasi
+              ? 'Menu 4 • Paket Simulasi Nasional (Skor 0–1.000)'
+              : 'Menu 2 • Paket Tryout Resmi 2027 (Skor 0–1.000)'}
           </span>
           <h2 className="text-xl sm:text-2xl font-black text-slate-900">
             {isSimulasi ? 'Paket Simulasi UMPTKIN 2027' : 'Paket Tryout UMPTKIN 2027'}
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl">
             {isSimulasi
-              ? 'Simulasi akbar berstandar Sistem Seleksi Elektronik (SSE) UMPTKIN 2027. Paket bertanda Coming Soon akan dibuka sesuai jadwal resmi Admin.'
-              : 'Pilih jalur pendaftaran Gratis (bersyarat via WhatsApp) atau Berbayar Rp10.000 Tanpa Syarat via WhatsApp Admin.'}
+              ? 'Simulasi akbar berstandar Sistem Seleksi Elektronik (SSE) dengan skala nilai 0–1.000. Poster syarat pendaftaran gratis langsung ditampilkan pada paket yang bersyarat.'
+              : 'Skala penilaian resmi 0–1.000. Pilih jalur Gratis (Poster Syarat langsung tampil di bawah) atau Berbayar Rp10.000 Tanpa Syarat via WhatsApp Admin.'}
           </p>
         </div>
 
@@ -81,23 +87,26 @@ export const ExamPackagesPage = ({ category = 'tryout' }) => {
       </div>
 
       {/* Package Cards Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {filtered.map((pkg, idx) => {
           const letter = pkg.code || String.fromCharCode(65 + idx);
           const isUnlockedForUser =
             !pkg.isLocked && (pkg.allowDirectDemo || unlockedPackages.includes(pkg.id));
-          const hasCompleted = examHistory.some(
-            (h) =>
-              h.packageId === pkg.id &&
-              (!currentUser || h.studentId === currentUser.id || h.studentName === currentUser.name)
+          const hasCompleted = Boolean(
+            currentUser &&
+              examHistory.some((h) => h.packageId === pkg.id && h.studentId === currentUser.id)
           );
+          const savedSession = getSavedExamForPackage ? getSavedExamForPackage(pkg.id) : null;
+          const savedAnsweredCount = savedSession
+            ? Object.keys(savedSession.answers || {}).length
+            : 0;
 
           return (
             <div
               key={pkg.id}
               className={`rounded-3xl border p-6 transition-all flex flex-col justify-between ${
                 pkg.isLocked
-                  ? 'bg-slate-50/95 border-slate-200/90 opacity-90'
+                  ? 'bg-slate-50/95 border-slate-200/90 opacity-95'
                   : 'bg-white border-emerald-200 shadow-sm hover:shadow-md'
               }`}
             >
@@ -135,7 +144,7 @@ export const ExamPackagesPage = ({ category = 'tryout' }) => {
 
                 {/* Title & Desc */}
                 <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                  <span>{pkg.name}</span>
+                  <span>{pkg.name.toUpperCase()}</span>
                   {pkg.isLocked && <Lock className="w-4 h-4 text-slate-400 shrink-0" />}
                 </h3>
                 <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">{pkg.description}</p>
@@ -149,6 +158,9 @@ export const ExamPackagesPage = ({ category = 'tryout' }) => {
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100">
                     <Clock className="w-3.5 h-3.5 text-emerald-600" />
                     {pkg.durationMinutes} Menit
+                  </span>
+                  <span className="px-2.5 py-1 rounded-lg bg-emerald-900 text-amber-300 font-extrabold">
+                    Nilai 0–1.000
                   </span>
                   {pkg.hasFreeOption && (
                     <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/70 font-bold">
@@ -176,36 +188,76 @@ export const ExamPackagesPage = ({ category = 'tryout' }) => {
                     ))}
                   </div>
                 )}
+
+                {/* Poster Syarat Langsung Muncul untuk Paket Bersyarat yang Aktif (Revisi A.1) */}
+                {pkg.hasFreeOption && !pkg.isLocked && (
+                  <div className="mt-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-extrabold text-emerald-800 flex items-center gap-1.5">
+                        <ImageIcon className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Poster Syarat Jalur Gratis:</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedWaModal({ pkg })}
+                        className="text-[11px] font-extrabold text-emerald-700 hover:underline cursor-pointer"
+                      >
+                        Perbesar Poster →
+                      </button>
+                    </div>
+                    <RequirementPosterCard
+                      posterUrl={pkg.requirementPosterUrl}
+                      title={pkg.name}
+                      subtitle="POSTER SYARAT JALUR GRATIS"
+                      requirementsText={pkg.freeRequirements}
+                      brandName={siteSettings.brandName}
+                      instagram={siteSettings.instagram}
+                      whatsappDisplay={siteSettings.adminWhatsAppDisplay}
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Action Area */}
               <div className="mt-5 pt-4 border-t border-slate-100">
                 {pkg.isLocked ? (
-                  <div className="p-3.5 rounded-2xl bg-slate-200/70 border border-slate-300/80 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 text-slate-600">
-                      <Lock className="w-4 h-4 shrink-0 text-slate-500" />
-                      <div>
-                        <p className="text-xs font-extrabold text-slate-700">
-                          Paket Masih Dikunci (Coming Soon)
-                        </p>
-                        <p className="text-[11px] text-slate-500">
-                          Akan dibuka secara bertahap oleh Admin sesuai jadwal pelaksanaan.
-                        </p>
+                  <div className="space-y-2.5">
+                    <div className="p-3.5 rounded-2xl bg-slate-200/70 border border-slate-300/80 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 text-slate-600">
+                        <Lock className="w-4 h-4 shrink-0 text-slate-500" />
+                        <div>
+                          <p className="text-xs font-extrabold text-slate-700">
+                            Paket Masih Dikunci (Coming Soon)
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            Akan dibuka secara bertahap oleh Admin sesuai jadwal pelaksanaan.
+                          </p>
+                        </div>
                       </div>
                     </div>
+                    {pkg.hasFreeOption && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedWaModal({ pkg })}
+                        className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold cursor-pointer"
+                      >
+                        <ImageIcon className="w-3.5 h-3.5" />
+                        <span>Lihat Poster Syarat Pendaftaran</span>
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {/* 2 Jalur WhatsApp sesuai permintaan klien: Gratis (ada syarat) & Berbayar (10k tanpa syarat) */}
+                    {/* 2 Jalur WhatsApp: Gratis (Poster Syarat) & Berbayar (10k tanpa syarat) */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {pkg.hasFreeOption && (
                         <button
                           type="button"
-                          onClick={() => setSelectedWaModal({ pkg, mode: 'free' })}
+                          onClick={() => setSelectedWaModal({ pkg })}
                           className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-extrabold transition-all cursor-pointer"
                         >
                           <MessageCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-                          <span>Daftar Gratis (Via WA)</span>
+                          <span>Daftar Gratis (Kirim Bukti WA)</span>
                         </button>
                       )}
 
@@ -224,18 +276,31 @@ export const ExamPackagesPage = ({ category = 'tryout' }) => {
                       )}
                     </div>
 
-                    {/* Area Masuk / Mulai Ujian CBT */}
+                    {/* Area Masuk / Lanjutkan Ujian Tersimpan / Mulai Ujian CBT (Revisi A.22) */}
                     {isUnlockedForUser ? (
-                      <button
-                        type="button"
-                        onClick={() => startExam(pkg.id)}
-                        className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-md shadow-emerald-900/15 transition-all cursor-pointer"
-                      >
-                        <Play className="w-4 h-4 fill-current" />
-                        <span>
-                          {hasCompleted ? 'Kerjakan Ulang Ujian CBT' : 'Mulai Kerjakan Ujian CBT'}
-                        </span>
-                      </button>
+                      savedSession ? (
+                        <button
+                          type="button"
+                          onClick={() => startExam(pkg.id)}
+                          className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-emerald-950 text-xs font-black shadow-md transition-all cursor-pointer"
+                        >
+                          <RotateCw className="w-4 h-4" />
+                          <span>
+                            Lanjutkan Ujian Tersimpan ({savedAnsweredCount} Soal Terjawab)
+                          </span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => startExam(pkg.id)}
+                          className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-md shadow-emerald-900/15 transition-all cursor-pointer"
+                        >
+                          <Play className="w-4 h-4 fill-current" />
+                          <span>
+                            {hasCompleted ? 'Kerjakan Ulang Ujian CBT' : 'Mulai Kerjakan Ujian CBT'}
+                          </span>
+                        </button>
+                      )
                     ) : (
                       <form
                         onSubmit={(e) => handleCodeSubmit(e, pkg.id)}
@@ -270,23 +335,24 @@ export const ExamPackagesPage = ({ category = 'tryout' }) => {
         })}
       </div>
 
-      {/* Modal Info Syarat Gratis -> Lanjut ke WhatsApp */}
+      {/* Modal Poster Syarat Gratis -> Lanjut ke WhatsApp */}
       <Modal
         isOpen={Boolean(selectedWaModal)}
         onClose={() => setSelectedWaModal(null)}
-        title={`Syarat Pendaftaran Gratis — ${selectedWaModal?.pkg?.name || ''}`}
+        title={`Poster Syarat Gratis — ${(selectedWaModal?.pkg?.name || '').toUpperCase()}`}
+        maxWidth="max-w-xl"
       >
         {selectedWaModal && (
           <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 space-y-2">
-              <p className="font-extrabold flex items-center gap-1.5 text-emerald-900">
-                <ShieldAlert className="w-4 h-4 text-emerald-700" />
-                <span>Ketentuan Jalur Gratis (Bersyarat):</span>
-              </p>
-              <p className="whitespace-pre-line leading-relaxed text-slate-700">
-                {selectedWaModal.pkg.freeRequirements}
-              </p>
-            </div>
+            <RequirementPosterCard
+              posterUrl={selectedWaModal.pkg.requirementPosterUrl}
+              title={selectedWaModal.pkg.name}
+              subtitle="JALUR PENDAFTARAN GRATIS (BERSYARAT)"
+              requirementsText={selectedWaModal.pkg.freeRequirements}
+              brandName={siteSettings.brandName}
+              instagram={siteSettings.instagram}
+              whatsappDisplay={siteSettings.adminWhatsAppDisplay}
+            />
 
             <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
               Tidak ingin repot memenuhi syarat share? Anda bisa memilih{' '}
@@ -298,16 +364,16 @@ export const ExamPackagesPage = ({ category = 'tryout' }) => {
               langsung lewat WhatsApp Admin.
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
               <a
                 href={buildWhatsAppUrl(selectedWaModal.pkg.freeWaMessage)}
                 target="_blank"
                 rel="noreferrer"
                 onClick={() => setSelectedWaModal(null)}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold"
+                className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold"
               >
                 <MessageCircle className="w-4 h-4" />
-                <span>Lanjut Konfirmasi Syarat ke WhatsApp</span>
+                <span>Kirim Bukti Syarat ke WhatsApp Admin</span>
               </a>
               <button
                 type="button"

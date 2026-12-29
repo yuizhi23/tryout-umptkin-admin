@@ -10,7 +10,11 @@ import {
   Flag,
   Trash2,
   CheckCircle2,
-  AlertTriangle
+  AlertTriangle,
+  Save,
+  Volume2,
+  ZoomIn,
+  LogOut
 } from 'lucide-react';
 
 export const ExamPage = () => {
@@ -23,11 +27,13 @@ export const ExamPage = () => {
     setExamQuestionIndex,
     updateTimeRemaining,
     finishExam,
+    pauseAndExitExam,
     navigateTo,
     siteSettings
   } = useApp();
 
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [zoomImage, setZoomImage] = useState(null);
 
   useEffect(() => {
     if (!activeExam) {
@@ -63,34 +69,50 @@ export const ExamPage = () => {
 
   return (
     <div className="min-h-screen bg-[#ECFDF5]/70 flex flex-col">
-      {/* Top CBT Bar (Matches Image 5 Center) */}
-      <header className="sticky top-0 z-30 bg-white border-b border-emerald-200 px-4 sm:px-8 h-16 flex items-center justify-between gap-4 shadow-2xs">
+      {/* Top CBT Bar */}
+      <header className="sticky top-0 z-30 bg-white border-b border-emerald-200 px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
         <div className="flex items-center gap-3">
           <Logo size="sm" />
           <div>
             <p className="text-xs sm:text-sm font-black text-emerald-950 leading-none">
               {siteSettings.brandName || 'INFO UMPTKIN 2027'}
             </p>
-            <p className="text-[11px] font-bold text-emerald-700 mt-0.5">
-              {activeExam.packageName}
-            </p>
+            <div className="flex flex-wrap items-center gap-2 mt-1">
+              <p className="text-[11px] font-bold text-emerald-700 uppercase">
+                {activeExam.packageName}
+              </p>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-extrabold text-emerald-800">
+                <Save className="w-3 h-3 text-emerald-600" />
+                <span>Tersimpan Otomatis</span>
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <div
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border font-mono text-sm sm:text-base font-black ${
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border font-mono text-sm sm:text-base font-black ${
               activeExam.timeRemaining < 300
                 ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse'
                 : 'bg-emerald-50 text-emerald-900 border-emerald-200'
             }`}
           >
             <Clock className="w-4 h-4 text-emerald-600" />
-            <span className="text-xs font-sans font-bold text-slate-500 hidden sm:inline">
+            <span className="text-xs font-sans font-bold text-slate-500 hidden md:inline">
               Sisa Waktu
             </span>
             <span>{formatTime(activeExam.timeRemaining)}</span>
           </div>
+
+          <button
+            type="button"
+            onClick={pauseAndExitExam}
+            title="Simpan jawaban sementara & keluar ke menu"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Simpan & Keluar</span>
+          </button>
 
           <button
             type="button"
@@ -101,6 +123,11 @@ export const ExamPage = () => {
           </button>
         </div>
       </header>
+
+      {/* Auto-save reassurance strip */}
+      <div className="bg-emerald-900 text-emerald-50 text-[11px] px-4 py-1.5 text-center font-medium">
+        Seluruh jawaban & sisa waktu Anda <b>otomatis tersimpan</b> di perangkat. Jika tidak sengaja keluar atau tertutup, Anda dapat melanjutkan kembali kapan saja tanpa kehilangan jawaban.
+      </div>
 
       {/* Main Split Body */}
       <div className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -131,6 +158,37 @@ export const ExamPage = () => {
                   <span>Ragu-Ragu</span>
                 </button>
               </div>
+
+              {/* Optional Question Audio (B.1) */}
+              {currentQ.questionAudio && (
+                <div className="p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200 space-y-1.5">
+                  <p className="text-[11px] font-extrabold text-emerald-900 flex items-center gap-1.5">
+                    <Volume2 className="w-4 h-4 text-emerald-600" />
+                    <span>Audio Soal (Putar untuk mendengarkan):</span>
+                  </p>
+                  <audio controls src={currentQ.questionAudio} className="w-full h-10" />
+                </div>
+              )}
+
+              {/* Optional Question Image (B.1) */}
+              {currentQ.questionImage && (
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center">
+                  <img
+                    src={currentQ.questionImage}
+                    alt={`Gambar Soal ${currentIdx + 1}`}
+                    onClick={() => setZoomImage(currentQ.questionImage)}
+                    className="max-h-80 w-auto mx-auto object-contain rounded-xl cursor-zoom-in"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setZoomImage(currentQ.questionImage)}
+                    className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                  >
+                    <ZoomIn className="w-3.5 h-3.5" />
+                    <span>Klik gambar untuk memperbesar</span>
+                  </button>
+                </div>
+              )}
 
               {/* Question Stem */}
               <div className="text-sm sm:text-base text-slate-800 leading-relaxed font-medium whitespace-pre-line">
@@ -220,7 +278,10 @@ export const ExamPage = () => {
 
         {/* Right Question Palette */}
         <div className="lg:col-span-4 bg-white rounded-3xl p-5 border border-emerald-100 shadow-2xs h-fit space-y-4">
-          <h3 className="text-sm font-black text-slate-900">Navigasi Soal</h3>
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-black text-slate-900">Navigasi Soal</h3>
+            <span className="text-[11px] font-bold text-emerald-700">Skala Nilai 0–1.000</span>
+          </div>
 
           <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
             <span className="inline-flex items-center gap-1.5">
@@ -270,6 +331,24 @@ export const ExamPage = () => {
         </div>
       </div>
 
+      {/* Image Zoom Lightbox */}
+      <Modal
+        isOpen={Boolean(zoomImage)}
+        onClose={() => setZoomImage(null)}
+        title="Pratinjau Gambar Soal"
+        maxWidth="max-w-3xl"
+      >
+        {zoomImage && (
+          <div className="text-center">
+            <img
+              src={zoomImage}
+              alt="Gambar Soal Penuh"
+              className="max-h-[75vh] w-auto mx-auto object-contain rounded-xl"
+            />
+          </div>
+        )}
+      </Modal>
+
       {/* Confirm Submit Modal */}
       <Modal
         isOpen={confirmOpen}
@@ -298,7 +377,7 @@ export const ExamPage = () => {
               }}
               className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold cursor-pointer"
             >
-              Ya, Selesai & Hitung Skor
+              Ya, Selesai & Hitung Skor (0–1.000)
             </button>
             <button
               type="button"

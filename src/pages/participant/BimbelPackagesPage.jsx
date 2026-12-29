@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Modal } from '../../components/common/Modal';
+import { RequirementPosterCard } from '../../components/common/RequirementPosterCard';
 import {
   GraduationCap,
   CalendarDays,
@@ -9,11 +10,11 @@ import {
   Sparkles,
   CheckCircle2,
   UserCheck,
-  ShieldAlert
+  Image as ImageIcon
 } from 'lucide-react';
 
 export const BimbelPackagesPage = () => {
-  const { bimbelPackages, buildWhatsAppUrl } = useApp();
+  const { bimbelPackages, buildWhatsAppUrl, siteSettings } = useApp();
   const [selectedFreeBimbel, setSelectedFreeBimbel] = useState(null);
 
   return (
@@ -29,13 +30,13 @@ export const BimbelPackagesPage = () => {
             Jadwal & Paket Bimbel UMPTKIN 2027
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl">
-            Ikuti kelas Live Zoom bersama mentor berpengalaman. Tersedia Bimbel Gratis sesuai tanggal pelaksanaan (bersyarat) maupun Bimbel Berbayar Rp10.000. Jadwal sesi berikutnya muncul secara bertahap.
+            Ikuti kelas Live Zoom bersama mentor berpengalaman. Pada Bimbel Gratis (bersyarat), <b>Poster Syarat langsung ditampilkan</b> agar peserta mudah membaca ketentuan sebelum daftar ke WhatsApp.
           </p>
         </div>
       </div>
 
       {/* Bimbel Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {bimbelPackages.map((item, idx) => {
           const letter = item.code || String.fromCharCode(65 + idx);
           const isFree = item.type === 'gratis' || Number(item.price) === 0;
@@ -99,7 +100,7 @@ export const BimbelPackagesPage = () => {
                       !isFree && !isComingSoon ? 'text-emerald-200' : 'text-slate-500'
                     }`}
                   >
-                    {item.hasRequirement ? '(Ada Syarat)' : '(Tanpa Syarat)'}
+                    {item.hasRequirement ? '(Bersyarat — Poster di Bawah)' : '(Tanpa Syarat)'}
                   </span>
                 </div>
 
@@ -127,6 +128,35 @@ export const BimbelPackagesPage = () => {
                     </div>
                   )}
                 </div>
+
+                {/* Poster Syarat Langsung Muncul pada Bimbel Bersyarat (Revisi A.1) */}
+                {item.hasRequirement && !isComingSoon && (
+                  <div className="mt-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-extrabold text-emerald-800 flex items-center gap-1.5">
+                        <ImageIcon className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Poster Syarat Bimbel Gratis:</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedFreeBimbel(item)}
+                        className="text-[11px] font-extrabold text-emerald-700 hover:underline cursor-pointer"
+                      >
+                        Perbesar Poster →
+                      </button>
+                    </div>
+                    <RequirementPosterCard
+                      posterUrl={item.requirementPosterUrl}
+                      title={item.title}
+                      subtitle="SYARAT MENGIKUTI BIMBEL GRATIS"
+                      dateText={item.dateLabel}
+                      requirementsText={item.requirements}
+                      brandName={siteSettings.brandName}
+                      instagram={siteSettings.instagram}
+                      whatsappDisplay={siteSettings.adminWhatsAppDisplay}
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="mt-6 pt-4 border-t border-emerald-500/20">
@@ -135,20 +165,30 @@ export const BimbelPackagesPage = () => {
                     Jadwal Segera Dibuka Admin
                   </div>
                 ) : item.hasRequirement ? (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedFreeBimbel(item)}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-xs transition-all cursor-pointer"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>Lihat Syarat & Daftar via WA</span>
-                  </button>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <a
+                      href={buildWhatsAppUrl(item.waMessage)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-xs transition-all"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Kirim Bukti Syarat & Daftar via WA</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedFreeBimbel(item)}
+                      className="py-3 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold cursor-pointer"
+                    >
+                      Zoom Poster
+                    </button>
+                  </div>
                 ) : (
                   <a
                     href={buildWhatsAppUrl(item.waMessage)}
                     target="_blank"
                     rel="noreferrer"
-                    className={`w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-extrabold shadow-xs transition-all ${
+                    className={`w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-extrabold shadow-xs transition-all ${
                       !isFree
                         ? 'bg-amber-400 hover:bg-amber-300 text-emerald-950'
                         : 'bg-emerald-700 hover:bg-emerald-800 text-white'
@@ -172,30 +212,32 @@ export const BimbelPackagesPage = () => {
         </p>
       </div>
 
-      {/* Modal Syarat Bimbel Gratis */}
+      {/* Modal Zoom Poster Syarat Bimbel Gratis */}
       <Modal
         isOpen={Boolean(selectedFreeBimbel)}
         onClose={() => setSelectedFreeBimbel(null)}
-        title={`Syarat Pendaftaran — ${selectedFreeBimbel?.title || ''}`}
+        title={`Poster Syarat — ${selectedFreeBimbel?.title || ''}`}
+        maxWidth="max-w-xl"
       >
         {selectedFreeBimbel && (
           <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs space-y-2">
-              <p className="font-extrabold text-emerald-900 flex items-center gap-1.5">
-                <ShieldAlert className="w-4 h-4 text-emerald-700" />
-                <span>Syarat Mengikuti Bimbel Gratis ({selectedFreeBimbel.dateLabel}):</span>
-              </p>
-              <p className="whitespace-pre-line text-slate-700 leading-relaxed">
-                {selectedFreeBimbel.requirements}
-              </p>
-            </div>
+            <RequirementPosterCard
+              posterUrl={selectedFreeBimbel.requirementPosterUrl}
+              title={selectedFreeBimbel.title}
+              subtitle="SYARAT MENGIKUTI BIMBEL GRATIS"
+              dateText={selectedFreeBimbel.dateLabel}
+              requirementsText={selectedFreeBimbel.requirements}
+              brandName={siteSettings.brandName}
+              instagram={siteSettings.instagram}
+              whatsappDisplay={siteSettings.adminWhatsAppDisplay}
+            />
             <div className="flex flex-col sm:flex-row gap-2.5">
               <a
                 href={buildWhatsAppUrl(selectedFreeBimbel.waMessage)}
                 target="_blank"
                 rel="noreferrer"
                 onClick={() => setSelectedFreeBimbel(null)}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold"
+                className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>Kirim Bukti & Daftar ke WhatsApp</span>

@@ -1,13 +1,16 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { RichQuestionText } from '../../components/common/RichQuestionText';
+import { Modal } from '../../components/common/Modal';
 import {
   BookOpenCheck,
   Lock,
   CheckCircle2,
   XCircle,
   MinusCircle,
-  Filter
+  Filter,
+  Volume2,
+  ZoomIn
 } from 'lucide-react';
 
 export const DiscussionPage = () => {
@@ -16,6 +19,7 @@ export const DiscussionPage = () => {
   const [selectedPkgId, setSelectedPkgId] = useState(pageParams?.packageId || 'TO-1');
   const [filterStatus, setFilterStatus] = useState('all'); // all | correct | wrong | empty
   const [filterSubtest, setFilterSubtest] = useState('Semua');
+  const [zoomImage, setZoomImage] = useState(null);
 
   const selectedPkg = packages.find((p) => p.id === selectedPkgId) || packages[0];
   const pkgQuestions = useMemo(
@@ -23,11 +27,11 @@ export const DiscussionPage = () => {
     [selectedPkg, getQuestionsForPackage]
   );
 
+  // Strict user matching by studentId (Revisi A.16)
   const latestAttempt = useMemo(() => {
+    if (!currentUser) return null;
     return examHistory.find(
-      (h) =>
-        h.packageId === selectedPkg?.id &&
-        (!currentUser || h.studentId === currentUser.id || h.studentName === currentUser.name)
+      (h) => h.packageId === selectedPkg?.id && h.studentId === currentUser.id
     );
   }, [examHistory, selectedPkg, currentUser]);
 
@@ -60,10 +64,10 @@ export const DiscussionPage = () => {
           Pembahasan Tryout 1–5 & Simulasi 1–2
         </h2>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Pilih paket ujian di bawah ini. Pembahasan hanya terbuka apabila sudah dipublikasikan oleh Admin.
+          Pilih paket ujian di bawah ini. Pembahasan (teks, gambar, maupun audio) hanya terbuka apabila sudah dipublikasikan oleh Admin.
         </p>
 
-        {/* Package Selector Tabs (Tryout 1-5 & Simulasi 1-2) */}
+        {/* Package Selector Tabs */}
         <div className="mt-4 flex flex-wrap gap-2">
           {packages.map((pkg) => {
             const active = pkg.id === selectedPkg?.id;
@@ -192,6 +196,28 @@ export const DiscussionPage = () => {
                     )}
                   </div>
 
+                  {/* Question Audio & Image (B.1) */}
+                  {q.questionAudio && (
+                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+                      <p className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                        <Volume2 className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Audio Soal:</span>
+                      </p>
+                      <audio controls src={q.questionAudio} className="w-full h-9" />
+                    </div>
+                  )}
+
+                  {q.questionImage && (
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center">
+                      <img
+                        src={q.questionImage}
+                        alt={`Gambar Soal #${q.number || index + 1}`}
+                        onClick={() => setZoomImage(q.questionImage)}
+                        className="max-h-72 w-auto mx-auto object-contain rounded-xl cursor-zoom-in"
+                      />
+                    </div>
+                  )}
+
                   {/* Question Text */}
                   <div className="text-sm text-slate-800 leading-relaxed font-medium whitespace-pre-line">
                     <RichQuestionText text={q.questionText} />
@@ -240,11 +266,41 @@ export const DiscussionPage = () => {
                     })}
                   </div>
 
-                  {/* Explanation Box */}
-                  <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 text-xs text-slate-700 leading-relaxed">
-                    <p className="font-extrabold text-emerald-900 mb-1">
+                  {/* Explanation Box (Supports Text + Image + Audio - B.1) */}
+                  <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 text-xs text-slate-700 leading-relaxed space-y-3">
+                    <p className="font-extrabold text-emerald-900">
                       Pembahasan Resmi (Kunci: {q.correctKey}):
                     </p>
+
+                    {q.explanationAudio && (
+                      <div className="p-2.5 rounded-xl bg-white border border-emerald-200 space-y-1">
+                        <p className="text-[11px] font-bold text-emerald-900 flex items-center gap-1.5">
+                          <Volume2 className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>Audio Penjelasan Mentor:</span>
+                        </p>
+                        <audio controls src={q.explanationAudio} className="w-full h-9" />
+                      </div>
+                    )}
+
+                    {q.explanationImage && (
+                      <div className="rounded-xl border border-emerald-200 bg-white p-2.5 text-center">
+                        <img
+                          src={q.explanationImage}
+                          alt="Gambar Pembahasan"
+                          onClick={() => setZoomImage(q.explanationImage)}
+                          className="max-h-72 w-auto mx-auto object-contain rounded-lg cursor-zoom-in"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setZoomImage(q.explanationImage)}
+                          className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                        >
+                          <ZoomIn className="w-3 h-3" />
+                          <span>Perbesar Gambar Pembahasan</span>
+                        </button>
+                      </div>
+                    )}
+
                     <RichQuestionText text={q.explanation} />
                   </div>
                 </div>
@@ -253,6 +309,23 @@ export const DiscussionPage = () => {
           </div>
         </>
       )}
+
+      <Modal
+        isOpen={Boolean(zoomImage)}
+        onClose={() => setZoomImage(null)}
+        title="Pratinjau Gambar Penuh"
+        maxWidth="max-w-3xl"
+      >
+        {zoomImage && (
+          <div className="text-center">
+            <img
+              src={zoomImage}
+              alt="Gambar Penuh"
+              className="max-h-[75vh] w-auto mx-auto object-contain rounded-xl"
+            />
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

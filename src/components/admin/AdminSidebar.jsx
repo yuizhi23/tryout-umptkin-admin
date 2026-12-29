@@ -31,12 +31,12 @@ export const AdminSidebar = ({ onNavigate }) => {
     { id: 'admin-dashboard', label: 'Dashboard Admin', icon: LayoutDashboard },
     { id: 'admin-packages', label: 'Tryout & Simulasi', icon: ClipboardList },
     { id: 'admin-bimbel', label: 'Jadwal Paket Bimbel', icon: GraduationCap },
-    { id: 'admin-questions', label: 'Bank Soal CBT', icon: FileQuestion },
-    { id: 'admin-materials', label: 'Materi & Tes Minat', icon: BookMarked },
-    { id: 'admin-campuses', label: '59 Kampus & Jurusan', icon: Building2 },
-    { id: 'admin-community', label: 'Grup WA & Testimoni', icon: MessageCircle },
+    { id: 'admin-questions', label: 'Bank Soal (Gambar/Audio)', icon: FileQuestion },
+    { id: 'admin-materials', label: 'Materi PDF & Tes Minat', icon: BookMarked },
+    { id: 'admin-campuses', label: 'Daftar Kampus & Jurusan', icon: Building2 },
+    { id: 'admin-community', label: 'Grup, Testimoni & Galeri', icon: MessageCircle },
     { id: 'admin-students', label: 'Peserta, Hasil & CSV', icon: Users },
-    { id: 'admin-settings', label: 'Pengaturan Website', icon: Settings }
+    { id: 'admin-settings', label: 'Pengaturan & Tanda Tangan', icon: Settings }
   ];
 
   const handleClick = (id) => {

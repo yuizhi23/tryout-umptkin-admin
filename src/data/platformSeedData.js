@@ -1,53 +1,59 @@
-// Data Awal Terpadu Platform INFO UMPTKIN 2027
-// Seluruh item ini tersimpan di state/localStorage dan DAPAT DIATUR SENDIRI OLEH ADMIN.
+// Data Awal Terpadu Platform INFO UMPTKIN 2027 (Skala Nilai 0 - 1.000)
 import { AVATAR_HIJAB_EMERALD } from './islamicAvatars';
 
 export const INITIAL_SITE_SETTINGS = {
   brandName: 'INFO UMPTKIN 2027',
   brandSubtitle: 'Belajar, Berlatih, dan Raih Masa Depan',
   heroGreeting: 'Selamat Datang di INFO UMPTKIN 2027',
-  heroSubtitle: 'Persiapkan dirimu dengan latihan terbaik untuk meraih kampus PTKIN impian!',
+  heroSubtitle: 'Persiapkan dirimu dengan latihan terbaik untuk meraih kampus PTN & PTKIN impian!',
   adminWhatsApp: '6288247854631',
   adminWhatsAppDisplay: '0882-4785-4631',
   founderName: 'Lenny Agustin, S. Pd.',
   founderRole: 'Founder INFO UMPTKIN',
+  signatureDataUri: '', // Admin bisa upload atau gambar tanda tangan digital sendiri!
   instagram: '@info.umptkin',
   instagramSecondary: '@lennyagustin10',
   youtube: 'Lenny Agustin',
   enableMajorsMenu: true,
+  freePageLimit: 5, // Halaman 1-5 Gratis di Rangkuman Materi, halaman 6+ muncul notif berbayar ke WA!
+  ebookPrice: 45000,
+  ebookWaMessage:
+    'Assalamu’alaikum Kak Lenny, saya ingin membuka akses *Full PDF Rangkuman Materi Lengkap (Halaman 6 s.d. Selesai)*. Mohon info pembayarannya Kak.',
   defaultFreeRequirements:
-    '1. Follow Instagram @info.umptkin & @lennyagustin10\n2. Bagikan info/poster ke minimal 3 grup belajar WhatsApp\n3. Kirim bukti screenshot ke WhatsApp Admin untuk menerima Kode Akses'
+    '1. Follow Instagram @info.umptkin & @lennyagustin10\n2. Bagikan poster resmi ke minimal 3 grup belajar WhatsApp\n3. Kirim bukti screenshot ke WhatsApp Admin untuk menerima Kode Akses',
+  defaultPosterUrl: '' // Kosong = gunakan Poster Syarat visual bawaan yang rapi (atau Admin bisa upload poster JPG/PNG sendiri)
 };
 
 export const INITIAL_EXAM_PACKAGES = [
-  // === 2. PAKET TRYOUT (A - E: Tryout 1 s.d. Tryout 5) ===
+  // === 2. PAKET TRYOUT (Skala Skor 0 - 1.000) ===
   {
     id: 'TO-1',
     code: 'A',
     category: 'tryout',
-    name: 'Tryout 1 UMPTKIN 2027',
+    name: 'TRYOUT 1 UMPTKIN 2027',
     description:
       'Simulasi CBT Standar SSE UMPTKIN 2027 Paket Perdana meliputi Penalaran Akademik, Penalaran Matematika, Literasi Membaca (Indonesia, Inggris, Arab), dan Literasi Ajaran Islam.',
     questionCount: 50,
     durationMinutes: 100,
-    passingScore: 70,
-    isLocked: false, // Terbuka
+    passingScore: 700, // Skala 0 - 1.000
+    isLocked: false,
     badge: 'Tersedia Sekarang',
     hasFreeOption: true,
     freeLabel: 'Daftar Gratis (Bersyarat via WA)',
     freeRequirements:
-      'Follow IG @info.umptkin, share poster Tryout 1 ke 3 grup WA pelajar, lalu kirim bukti ke WA Admin untuk mendapatkan Kode Akses.',
+      '1. Follow Instagram @info.umptkin & @lennyagustin10\n2. Share poster TRYOUT 1 UMPTKIN 2027 ke minimal 3 grup WA pelajar\n3. Kirim bukti screenshot ke WhatsApp Admin untuk mendapatkan Kode Akses ujian.',
+    requirementPosterUrl: '', // Admin bisa upload gambar poster syarat khusus per paket!
     freeWaMessage:
-      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *Tryout 1 UMPTKIN 2027 jalur GRATIS (Bersyarat)*. Mohon info syarat & kode aksesnya Kak.',
+      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *TRYOUT 1 UMPTKIN 2027 jalur GRATIS (Bersyarat)*. Saya siap mengirimkan bukti syaratnya Kak.',
     hasPaidOption: true,
     paidPrice: 10000,
     paidLabel: 'Jalur Cepat Rp10.000 (Tanpa Syarat)',
     paidWaMessage:
-      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *Tryout 1 UMPTKIN 2027 jalur BERBAYAR Rp10.000 (Tanpa Syarat)*. Mohon info pembayarannya Kak.',
+      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *TRYOUT 1 UMPTKIN 2027 jalur BERBAYAR Rp10.000 (Tanpa Syarat)*. Mohon info pembayarannya Kak.',
     accessCode: 'TO1-2027',
-    allowDirectDemo: true, // Memudahkan peserta/klien mencoba langsung atau pakai kode akses
-    discussionPublished: true, // Admin yang atur sudah bisa dipublik atau belum
-    rankingPublished: true, // Admin yang atur sudah bisa dilihat atau belum
+    allowDirectDemo: true,
+    discussionPublished: true,
+    rankingPublished: true,
     certificateEnabled: true,
     subtests: [
       { name: 'Penalaran Akademik', count: 10 },
@@ -61,25 +67,26 @@ export const INITIAL_EXAM_PACKAGES = [
     id: 'TO-2',
     code: 'B',
     category: 'tryout',
-    name: 'Tryout 2 UMPTKIN 2027',
+    name: 'TRYOUT 2 UMPTKIN 2027',
     description:
-      'Paket latihan tahap ke-2 pendalaman soal HOTS SSE UMPTKIN 2027 untuk mengukur peningkatan skor subtes.',
+      'Paket latihan tahap ke-2 pendalaman soal HOTS SSE UMPTKIN 2027 dengan penilaian skala 0–1.000.',
     questionCount: 50,
     durationMinutes: 100,
-    passingScore: 70,
-    isLocked: true, // Coming Soon = Kunci
+    passingScore: 700,
+    isLocked: true,
     badge: 'Coming Soon',
     hasFreeOption: true,
     freeLabel: 'Daftar Gratis (Bersyarat via WA)',
     freeRequirements:
-      'Follow IG @info.umptkin, share poster Tryout 2 ke 3 grup WA pelajar, lalu kirim bukti ke WA Admin.',
+      '1. Follow IG @info.umptkin\n2. Share poster TRYOUT 2 UMPTKIN 2027 ke 3 grup WA pelajar\n3. Kirim bukti screenshot ke WA Admin.',
+    requirementPosterUrl: '',
     freeWaMessage:
-      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *Tryout 2 UMPTKIN 2027 jalur GRATIS (Bersyarat)*.',
+      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *TRYOUT 2 UMPTKIN 2027 jalur GRATIS (Bersyarat)*.',
     hasPaidOption: true,
     paidPrice: 10000,
     paidLabel: 'Jalur Cepat Rp10.000 (Tanpa Syarat)',
     paidWaMessage:
-      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *Tryout 2 UMPTKIN 2027 jalur BERBAYAR Rp10.000 (Tanpa Syarat)*.',
+      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *TRYOUT 2 UMPTKIN 2027 jalur BERBAYAR Rp10.000 (Tanpa Syarat)*.',
     accessCode: 'TO2-2027',
     allowDirectDemo: false,
     discussionPublished: false,
@@ -97,25 +104,26 @@ export const INITIAL_EXAM_PACKAGES = [
     id: 'TO-3',
     code: 'C',
     category: 'tryout',
-    name: 'Tryout 3 UMPTKIN 2027',
+    name: 'TRYOUT 3 UMPTKIN 2027',
     description:
       'Paket latihan tahap ke-3 penguatan strategi manajemen waktu dan ketepatan analisis soal literasi.',
     questionCount: 50,
     durationMinutes: 100,
-    passingScore: 72,
+    passingScore: 700,
     isLocked: true,
     badge: 'Coming Soon',
     hasFreeOption: true,
     freeLabel: 'Daftar Gratis (Bersyarat via WA)',
     freeRequirements:
-      'Follow IG @info.umptkin, share poster Tryout 3 ke 3 grup WA pelajar, lalu kirim bukti ke WA Admin.',
+      '1. Follow IG @info.umptkin\n2. Share poster TRYOUT 3 UMPTKIN 2027 ke 3 grup WA pelajar\n3. Kirim bukti screenshot ke WA Admin.',
+    requirementPosterUrl: '',
     freeWaMessage:
-      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *Tryout 3 UMPTKIN 2027 jalur GRATIS (Bersyarat)*.',
+      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *TRYOUT 3 UMPTKIN 2027 jalur GRATIS (Bersyarat)*.',
     hasPaidOption: true,
     paidPrice: 10000,
     paidLabel: 'Jalur Cepat Rp10.000 (Tanpa Syarat)',
     paidWaMessage:
-      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *Tryout 3 UMPTKIN 2027 jalur BERBAYAR Rp10.000 (Tanpa Syarat)*.',
+      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *TRYOUT 3 UMPTKIN 2027 jalur BERBAYAR Rp10.000 (Tanpa Syarat)*.',
     accessCode: 'TO3-2027',
     allowDirectDemo: false,
     discussionPublished: false,
@@ -133,25 +141,26 @@ export const INITIAL_EXAM_PACKAGES = [
     id: 'TO-4',
     code: 'D',
     category: 'tryout',
-    name: 'Tryout 4 UMPTKIN 2027',
+    name: 'TRYOUT 4 UMPTKIN 2027',
     description:
       'Paket latihan tahap ke-4 pemantapan kisi-kisi terbaru menjelang pendaftaran resmi PMB PTKIN 2027.',
     questionCount: 50,
     durationMinutes: 100,
-    passingScore: 72,
+    passingScore: 700,
     isLocked: true,
     badge: 'Coming Soon',
     hasFreeOption: true,
     freeLabel: 'Daftar Gratis (Bersyarat via WA)',
     freeRequirements:
-      'Follow IG @info.umptkin, share poster Tryout 4 ke 3 grup WA pelajar, lalu kirim bukti ke WA Admin.',
+      '1. Follow IG @info.umptkin\n2. Share poster TRYOUT 4 UMPTKIN 2027 ke 3 grup WA pelajar\n3. Kirim bukti screenshot ke WA Admin.',
+    requirementPosterUrl: '',
     freeWaMessage:
-      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *Tryout 4 UMPTKIN 2027 jalur GRATIS (Bersyarat)*.',
+      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *TRYOUT 4 UMPTKIN 2027 jalur GRATIS (Bersyarat)*.',
     hasPaidOption: true,
     paidPrice: 10000,
     paidLabel: 'Jalur Cepat Rp10.000 (Tanpa Syarat)',
     paidWaMessage:
-      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *Tryout 4 UMPTKIN 2027 jalur BERBAYAR Rp10.000 (Tanpa Syarat)*.',
+      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *TRYOUT 4 UMPTKIN 2027 jalur BERBAYAR Rp10.000 (Tanpa Syarat)*.',
     accessCode: 'TO4-2027',
     allowDirectDemo: false,
     discussionPublished: false,
@@ -169,25 +178,26 @@ export const INITIAL_EXAM_PACKAGES = [
     id: 'TO-5',
     code: 'E',
     category: 'tryout',
-    name: 'Tryout 5 UMPTKIN 2027',
+    name: 'TRYOUT 5 UMPTKIN 2027',
     description:
       'Paket Tryout Akbar ke-5 evaluasi menyeluruh kesiapan akhir sebelum menghadapi ujian SSE UMPTKIN sesungguhnya.',
     questionCount: 50,
     durationMinutes: 100,
-    passingScore: 75,
+    passingScore: 700,
     isLocked: true,
     badge: 'Coming Soon',
     hasFreeOption: true,
     freeLabel: 'Daftar Gratis (Bersyarat via WA)',
     freeRequirements:
-      'Follow IG @info.umptkin, share poster Tryout 5 ke 3 grup WA pelajar, lalu kirim bukti ke WA Admin.',
+      '1. Follow IG @info.umptkin\n2. Share poster TRYOUT 5 UMPTKIN 2027 ke 3 grup WA pelajar\n3. Kirim bukti screenshot ke WA Admin.',
+    requirementPosterUrl: '',
     freeWaMessage:
-      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *Tryout 5 UMPTKIN 2027 jalur GRATIS (Bersyarat)*.',
+      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *TRYOUT 5 UMPTKIN 2027 jalur GRATIS (Bersyarat)*.',
     hasPaidOption: true,
     paidPrice: 10000,
     paidLabel: 'Jalur Cepat Rp10.000 (Tanpa Syarat)',
     paidWaMessage:
-      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *Tryout 5 UMPTKIN 2027 jalur BERBAYAR Rp10.000 (Tanpa Syarat)*.',
+      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *TRYOUT 5 UMPTKIN 2027 jalur BERBAYAR Rp10.000 (Tanpa Syarat)*.',
     accessCode: 'TO5-2027',
     allowDirectDemo: false,
     discussionPublished: false,
@@ -202,30 +212,31 @@ export const INITIAL_EXAM_PACKAGES = [
     scheduleText: 'Segera Hadir (Coming Soon)'
   },
 
-  // === 4. PAKET SIMULASI (A - B: Simulasi 1 & Simulasi 2) ===
+  // === 4. PAKET SIMULASI (Skala Skor 0 - 1.000) ===
   {
     id: 'SIM-1',
     code: 'A',
     category: 'simulasi',
-    name: 'Simulasi 1 UMPTKIN 2027',
+    name: 'SIMULASI 1 UMPTKIN 2027',
     description:
-      'Simulasi Nasional Real-Time SSE UMPTKIN 2027 Tahap 1 (Tersedia opsi Gratis bersyarat & Berbayar saat jadwal dibuka).',
+      'Simulasi Nasional Real-Time SSE UMPTKIN 2027 Tahap 1 dengan sistem skor standar 0–1.000 (opsi Gratis bersyarat & Berbayar).',
     questionCount: 50,
     durationMinutes: 100,
-    passingScore: 75,
-    isLocked: true, // Coming Soon jadi kunci aja dulu
+    passingScore: 700,
+    isLocked: true,
     badge: 'Coming Soon',
     hasFreeOption: true,
     freeLabel: 'Daftar Gratis (Bersyarat via WA)',
     freeRequirements:
-      'Follow IG @info.umptkin, share poster Simulasi 1 ke 3 grup WA pelajar, lalu kirim bukti ke WA Admin.',
+      '1. Follow IG @info.umptkin\n2. Share poster SIMULASI 1 UMPTKIN 2027 ke 3 grup WA pelajar\n3. Kirim bukti screenshot ke WA Admin.',
+    requirementPosterUrl: '',
     freeWaMessage:
-      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *Simulasi 1 UMPTKIN 2027 jalur GRATIS (Bersyarat)*.',
+      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *SIMULASI 1 UMPTKIN 2027 jalur GRATIS (Bersyarat)*.',
     hasPaidOption: true,
     paidPrice: 10000,
     paidLabel: 'Daftar Berbayar Rp10.000 (Tanpa Syarat)',
     paidWaMessage:
-      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *Simulasi 1 UMPTKIN 2027 jalur BERBAYAR Rp10.000 (Tanpa Syarat)*.',
+      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *SIMULASI 1 UMPTKIN 2027 jalur BERBAYAR Rp10.000 (Tanpa Syarat)*.',
     accessCode: 'SIM1-2027',
     allowDirectDemo: false,
     discussionPublished: false,
@@ -243,25 +254,26 @@ export const INITIAL_EXAM_PACKAGES = [
     id: 'SIM-2',
     code: 'B',
     category: 'simulasi',
-    name: 'Simulasi 2 UMPTKIN 2027',
+    name: 'SIMULASI 2 UMPTKIN 2027',
     description:
       'Simulasi Nasional Real-Time SSE UMPTKIN 2027 Tahap 2 (Gladi bersih ujian akhir menuju kampus PTKIN impian).',
     questionCount: 50,
     durationMinutes: 100,
-    passingScore: 75,
-    isLocked: true, // Coming Soon kunci
+    passingScore: 700,
+    isLocked: true,
     badge: 'Coming Soon',
     hasFreeOption: true,
     freeLabel: 'Daftar Gratis (Bersyarat via WA)',
     freeRequirements:
-      'Follow IG @info.umptkin, share poster Simulasi 2 ke 3 grup WA pelajar, lalu kirim bukti ke WA Admin.',
+      '1. Follow IG @info.umptkin\n2. Share poster SIMULASI 2 UMPTKIN 2027 ke 3 grup WA pelajar\n3. Kirim bukti screenshot ke WA Admin.',
+    requirementPosterUrl: '',
     freeWaMessage:
-      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *Simulasi 2 UMPTKIN 2027 jalur GRATIS (Bersyarat)*.',
+      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *SIMULASI 2 UMPTKIN 2027 jalur GRATIS (Bersyarat)*.',
     hasPaidOption: true,
     paidPrice: 10000,
     paidLabel: 'Daftar Berbayar Rp10.000 (Tanpa Syarat)',
     paidWaMessage:
-      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *Simulasi 2 UMPTKIN 2027 jalur BERBAYAR Rp10.000 (Tanpa Syarat)*.',
+      'Assalamu’alaikum Kak Lenny, saya ingin mendaftar *SIMULASI 2 UMPTKIN 2027 jalur BERBAYAR Rp10.000 (Tanpa Syarat)*.',
     accessCode: 'SIM2-2027',
     allowDirectDemo: false,
     discussionPublished: false,
@@ -277,7 +289,6 @@ export const INITIAL_EXAM_PACKAGES = [
   }
 ];
 
-// === 3. PAKET BIMBEL (Admin dapat menambahkan jadwal bertahap sendiri) ===
 export const INITIAL_BIMBEL_PACKAGES = [
   {
     id: 'BMB-01',
@@ -285,17 +296,18 @@ export const INITIAL_BIMBEL_PACKAGES = [
     title: 'Bimbel Gratis UMPTKIN — 4 Januari',
     dateLabel: '4 Januari 2027',
     timeLabel: '19.30 WIB – Selesai (Live Zoom)',
-    type: 'gratis', // 'gratis' | 'berbayar'
+    type: 'gratis',
     price: 0,
     badge: 'Bimbel Gratis (Bersyarat)',
-    status: 'Aktif', // 'Aktif' | 'Coming Soon' | 'Selesai'
+    status: 'Aktif',
     mentor: 'Kak Lenny Agustin, S. Pd. & Tim Mentor PTKIN',
     topic: 'Bedah Strategi Lulus UMPTKIN 2027 & Latihan Penalaran Akademik',
     hasRequirement: true,
     requirements:
-      'Follow IG @info.umptkin, share poster Bimbel Gratis 4 Januari ke 3 grup WA sekolah/belajar, lalu kirim bukti ke WA Admin.',
+      '1. Follow IG @info.umptkin & @lennyagustin10\n2. Share poster Bimbel Gratis 4 Januari ke 3 grup WA sekolah/belajar\n3. Kirim bukti screenshot ke WA Admin.',
+    requirementPosterUrl: '',
     waMessage:
-      'Assalamu’alaikum Kak Lenny, saya ingin daftar *Bimbel Gratis tgl 4 Januari 2027 (Bersyarat)*. Mohon info syarat & link kelasnya Kak.'
+      'Assalamu’alaikum Kak Lenny, saya ingin daftar *Bimbel Gratis tgl 4 Januari 2027 (Bersyarat)*. Saya siap kirim bukti syaratnya Kak.'
   },
   {
     id: 'BMB-02',
@@ -311,9 +323,10 @@ export const INITIAL_BIMBEL_PACKAGES = [
     topic: 'Kupas Tuntas Literasi Membaca (Bahasa Arab & Inggris) & Ajaran Islam',
     hasRequirement: true,
     requirements:
-      'Follow IG @info.umptkin, share poster Bimbel Gratis 18 Januari ke 3 grup WA sekolah/belajar, lalu kirim bukti ke WA Admin.',
+      '1. Follow IG @info.umptkin & @lennyagustin10\n2. Share poster Bimbel Gratis 18 Januari ke 3 grup WA sekolah/belajar\n3. Kirim bukti screenshot ke WA Admin.',
+    requirementPosterUrl: '',
     waMessage:
-      'Assalamu’alaikum Kak Lenny, saya ingin daftar *Bimbel Gratis tgl 18 Januari 2027 (Bersyarat)*. Mohon info syarat & link kelasnya Kak.'
+      'Assalamu’alaikum Kak Lenny, saya ingin daftar *Bimbel Gratis tgl 18 Januari 2027 (Bersyarat)*. Saya siap kirim bukti syaratnya Kak.'
   },
   {
     id: 'BMB-03',
@@ -329,6 +342,7 @@ export const INITIAL_BIMBEL_PACKAGES = [
     topic: 'Pendampingan Intensif Semua Subtes SSE UMPTKIN 2027 + Pembahasan Soal HOTS',
     hasRequirement: false,
     requirements: 'Tanpa syarat share poster — langsung daftar cepat Rp10.000 melalui WhatsApp Admin.',
+    requirementPosterUrl: '',
     waMessage:
       'Assalamu’alaikum Kak Lenny, saya ingin daftar *Bimbel Berbayar Rp10.000 (Tanpa Syarat)*. Mohon info pembayaran & jadwal terdekatnya Kak.'
   }
@@ -337,33 +351,34 @@ export const INITIAL_BIMBEL_PACKAGES = [
 export const INITIAL_ANNOUNCEMENTS = [
   {
     id: 'ANN-01',
-    title: 'Pembukaan Tryout 1 UMPTKIN 2027 (Gratis & Berbayar 10K)',
-    date: '27 Des 2026',
+    title: 'Pembukaan TRYOUT 1 UMPTKIN 2027 (Gratis & Berbayar 10K)',
+    date: '29 Des 2026',
     category: 'Tryout',
     content:
-      'Tryout 1 UMPTKIN 2027 resmi dibuka! Tersedia jalur Gratis (bersyarat via WA) dan jalur Berbayar Rp10.000 tanpa syarat.'
+      'TRYOUT 1 UMPTKIN 2027 resmi dibuka dengan sistem penilaian standar skala 0–1.000! Tersedia jalur Gratis (bersyarat via WA) dan jalur Berbayar Rp10.000 tanpa syarat. Klik menu Paket Tryout untuk mulai mendaftar dan mengerjakan.'
   },
   {
     id: 'ANN-02',
     title: 'Jadwal Bimbel Gratis 4 Januari & 18 Januari 2027',
-    date: '27 Des 2026',
+    date: '28 Des 2026',
     category: 'Bimbel',
     content:
-      'Segera amankan kuota kelas Live Zoom Bimbel Gratis tanggal 4 Januari dan 18 Januari melalui menu Paket Bimbel.'
+      'Segera amankan kuota kelas Live Zoom Bimbel Gratis tanggal 4 Januari dan 18 Januari melalui menu Paket Bimbel. Jangan lupa cek poster syarat pendaftaran pada masing-masing sesi.'
   },
   {
     id: 'ANN-03',
-    title: 'Tips Sukses Menghadapi 4 Subtes SSE UMPTKIN 2027',
-    date: '25 Des 2026',
-    category: 'Tips Belajar',
+    title: 'Direktori Lengkap 125 PTN (8.307 Jurusan) & 59 PTKIN (1.392 Jurusan)',
+    date: '27 Des 2026',
+    category: 'Fitur Baru',
     content:
-      'Pelajari ringkasan materi UMPTKIN (4 subtes) & SNBT-UTBK (7 subtes) serta ikuti Tes Bakat dan Minat untuk menentukan target prodi terbaikmu.'
+      'Kini kamu bisa mencari dan memilih target kampus impian dari seluruh 125 PTN dan 59 PTKIN se-Indonesia, serta membaca Rangkuman Materi E-Book (Halaman 1–5 Gratis).'
   }
 ];
 
 export const INITIAL_TESTIMONIALS = [
   {
     id: 'TST-01',
+    authorId: 'SEED-1',
     name: 'Siti Nurhaliza Azzahra',
     school: 'MAN Insan Cendekia',
     acceptedAt: 'UIN Syarif Hidayatullah Jakarta — Pendidikan Agama Islam',
@@ -375,6 +390,7 @@ export const INITIAL_TESTIMONIALS = [
   },
   {
     id: 'TST-02',
+    authorId: 'SEED-2',
     name: 'Muhammad Rizky Pratama',
     school: 'MAN 2 Kota Malang',
     acceptedAt: 'UIN Maulana Malik Ibrahim Malang — Teknik Informatika',
@@ -386,6 +402,7 @@ export const INITIAL_TESTIMONIALS = [
   },
   {
     id: 'TST-03',
+    authorId: 'SEED-3',
     name: 'Fatimah Az-Zahra',
     school: 'MA Al-Azhar',
     acceptedAt: 'UIN Sunan Kalijaga Yogyakarta — Komunikasi & Penyiaran Islam',
@@ -397,6 +414,7 @@ export const INITIAL_TESTIMONIALS = [
   },
   {
     id: 'TST-04',
+    authorId: 'SEED-4',
     name: 'Zaidan Al-Farisi',
     school: 'SMA IT Nurul Fikri',
     acceptedAt: 'UIN Sunan Gunung Djati Bandung — Hukum Ekonomi Syariah',
@@ -408,7 +426,6 @@ export const INITIAL_TESTIMONIALS = [
   }
 ];
 
-// === 14. GRUP WHATSAPP (Admin bebas pilih: langsung link grup ATAU arahkan ke WA Admin) ===
 export const INITIAL_WA_GROUPS = [
   {
     id: 'WAG-01',
@@ -417,7 +434,7 @@ export const INITIAL_WA_GROUPS = [
     membersLabel: '1.850+ Anggota Aktif',
     description:
       'Update jadwal resmi PMB PTKIN 2027, diskusi soal harian, info tryout gratis, dan tanya jawab langsung bersama Kak Lenny.',
-    joinMode: 'wa_admin', // 'wa_admin' (arahkan ke WA Admin) | 'direct_link' (langsung link grup)
+    joinMode: 'wa_admin',
     directGroupUrl: 'https://chat.whatsapp.com/',
     waMessage:
       'Assalamu’alaikum Kak Lenny, saya ingin bergabung ke *Grup WhatsApp Pejuang UMPTKIN 2027*. Mohon izin minta link grupnya Kak.',
@@ -430,7 +447,7 @@ export const INITIAL_WA_GROUPS = [
     badge: 'Komunitas Belajar',
     membersLabel: '1.420+ Anggota Aktif',
     description:
-      'Wadah berbagi rangkuman materi 7 subtes UTBK-SNBT, strategi memilih prodi, dan info seleksi nasional.',
+      'Wadah berbagi rangkuman materi 7 subtes UTBK-SNBT, strategi memilih prodi PTN, dan info seleksi nasional.',
     joinMode: 'wa_admin',
     directGroupUrl: 'https://chat.whatsapp.com/',
     waMessage:
@@ -468,10 +485,60 @@ export const INITIAL_WA_GROUPS = [
   }
 ];
 
+// === 19. MENU GALERI BIMBEL (Mendukung Foto & Video, dikelola Admin) ===
+export const INITIAL_GALLERY_ITEMS = [
+  {
+    id: 'GAL-01',
+    type: 'photo', // 'photo' | 'video'
+    title: 'Suasana Kelas Interaktif Live Zoom Bimbel UMPTKIN',
+    caption: 'Sesi pembahasan soal interaktif malam hari bersama Kak Lenny Agustin, S. Pd. dan ratusan peserta aktif.',
+    assetKey: 'bimbel-zoom',
+    mediaUrl: '',
+    date: 'Dokumentasi Kelas'
+  },
+  {
+    id: 'GAL-02',
+    type: 'photo',
+    title: 'Lebih dari 1.000+ Murid Telah Bergabung Bersama INFO UMPTKIN',
+    caption: 'Antusiasme peserta bimbingan intensif dari berbagai SMA, MA, dan Pondok Pesantren se-Indonesia.',
+    assetKey: 'bimbel-1000-murid',
+    mediaUrl: '',
+    date: 'Dokumentasi Bimbel'
+  },
+  {
+    id: 'GAL-03',
+    type: 'photo',
+    title: 'Fasilitas Lengkap & Modul Belajar Eksklusif Peserta Bimbel',
+    caption: 'Peserta mendapatkan akses Live Zoom, rekaman ulang kelas, bank soal prediktif, dan pendampingan memilih jurusan.',
+    assetKey: 'bimbel-dapat-apa',
+    mediaUrl: '',
+    date: 'Fasilitas Bimbel'
+  },
+  {
+    id: 'GAL-04',
+    type: 'photo',
+    title: 'Rincian Cakupan Materi Kelas Intensif PTKIN',
+    caption: 'Kupas tuntas Penalaran Akademik, Matematika, Literasi Bahasa Indonesia, Inggris, Bahasa Arab, & Ajaran Islam.',
+    assetKey: 'bimbel-materi',
+    mediaUrl: '',
+    date: 'Kurikulum Bimbel'
+  },
+  {
+    id: 'GAL-05',
+    type: 'photo',
+    title: 'Alumni Bimbel Lolos di Berbagai Kampus PTKIN Impian',
+    caption: 'Jejak kelulusan alumni bimbingan di UIN Jakarta, UIN Sunan Kalijaga, UIN Malang, UIN Bandung, dan PTKIN lainnya.',
+    assetKey: 'bimbel-hero-alumni',
+    mediaUrl: '',
+    date: 'Galeri Alumni'
+  }
+];
+
 export const INITIAL_USER_2027 = {
   id: 'USR-2027-001',
   name: 'Siti Aisyah Putri',
   email: 'aisyah.putri@siswa.id',
+  password: 'aisyah123',
   phone: '0812-3456-7890',
   targetPTKIN: 'UIN Syarif Hidayatullah Jakarta',
   targetMajor: 'Pendidikan Agama Islam (PAI)',
@@ -481,17 +548,18 @@ export const INITIAL_USER_2027 = {
   joinedDate: '2026-12-20'
 };
 
+// Skala Nilai 0 - 1.000 (Tanpa hardcoded isCurrentUser agar akun baru seperti Zahra TIDAK tertukar dengan Siti Aisyah!)
 export const INITIAL_RANKINGS_2027 = [
-  { rank: 1, name: 'Ahmad Fauzan Al-Farisi', school: 'MAN Insan Cendekia Serpong', ptkin: 'UIN Syarif Hidayatullah Jakarta', major: 'Pendidikan Agama Islam (PAI)', packageId: 'TO-1', score: 96.0, date: '2026-12-25' },
-  { rank: 2, name: 'Nur Aini Azzahra', school: 'MAN 2 Kota Bandung', ptkin: 'UIN Sunan Gunung Djati Bandung', major: 'Hukum Ekonomi Syariah (Muamalah)', packageId: 'TO-1', score: 94.0, date: '2026-12-25' },
-  { rank: 3, name: 'Rizky Pratama Hidayat', school: 'MAN 2 Kota Malang', ptkin: 'UIN Maulana Malik Ibrahim Malang', major: 'Teknik Informatika / Sistem Informasi', packageId: 'TO-1', score: 92.0, date: '2026-12-26' },
-  { rank: 4, name: 'Siti Aisyah Putri', school: 'MAN 1 Jakarta', ptkin: 'UIN Syarif Hidayatullah Jakarta', major: 'Pendidikan Agama Islam (PAI)', packageId: 'TO-1', score: 88.0, isCurrentUser: true, date: '2026-12-26' },
-  { rank: 5, name: 'Muhammad Hadi Robbani', school: 'MAN 1 Medan', ptkin: 'UIN Sumatera Utara Medan', major: 'Ekonomi Syariah', packageId: 'TO-1', score: 86.0, date: '2026-12-26' },
-  { rank: 6, name: 'Nabila Syakira', school: 'SMA Negeri 1 Yogyakarta', ptkin: 'UIN Sunan Kalijaga Yogyakarta', major: 'Psikologi Islam', packageId: 'TO-1', score: 84.0, date: '2026-12-26' },
-  { rank: 7, name: 'Bilal Habibi', school: 'MA Negeri 1 Semarang', ptkin: 'UIN Walisongo Semarang', major: 'Ilmu Al-Qur’an dan Tafsir (IAT)', packageId: 'TO-1', score: 82.0, date: '2026-12-26' },
-  { rank: 8, name: 'Hilya Nafisah', school: 'MAN 1 Palembang', ptkin: 'UIN Raden Fatah Palembang', major: 'Perbankan Syariah', packageId: 'TO-1', score: 80.0, date: '2026-12-27' },
-  { rank: 9, name: 'Rafi Al-Ghifari', school: 'MAN 2 Padang', ptkin: 'UIN Imam Bonjol Padang', major: 'Komunikasi dan Penyiaran Islam (KPI)', packageId: 'TO-1', score: 78.0, date: '2026-12-27' },
-  { rank: 10, name: 'Khansa Naura Zahira', school: 'MAN Kota Surabaya', ptkin: 'UIN Sunan Ampel Surabaya', major: 'Manajemen Pendidikan Islam (MPI)', packageId: 'TO-1', score: 76.0, date: '2026-12-27' }
+  { rank: 1, studentId: 'USR-2027-002', name: 'Ahmad Fauzan Al-Farisi', school: 'MAN Insan Cendekia Serpong', ptkin: 'UIN Syarif Hidayatullah Jakarta', major: 'Pendidikan Agama Islam (PAI)', packageId: 'TO-1', score: 960, date: '2026-12-25' },
+  { rank: 2, studentId: 'USR-2027-003', name: 'Nur Aini Azzahra', school: 'MAN 2 Kota Bandung', ptkin: 'UIN Sunan Gunung Djati Bandung', major: 'Hukum Ekonomi Syariah (Muamalah)', packageId: 'TO-1', score: 940, date: '2026-12-25' },
+  { rank: 3, studentId: 'USR-2027-004', name: 'Rizky Pratama Hidayat', school: 'MAN 2 Kota Malang', ptkin: 'UIN Maulana Malik Ibrahim Malang', major: 'Teknik Informatika / Sistem Informasi', packageId: 'TO-1', score: 920, date: '2026-12-26' },
+  { rank: 4, studentId: 'USR-2027-001', name: 'Siti Aisyah Putri', school: 'MAN 1 Jakarta', ptkin: 'UIN Syarif Hidayatullah Jakarta', major: 'Pendidikan Agama Islam (PAI)', packageId: 'TO-1', score: 880, date: '2026-12-26' },
+  { rank: 5, studentId: 'USR-2027-005', name: 'Muhammad Hadi Robbani', school: 'MAN 1 Medan', ptkin: 'UIN Sumatera Utara Medan', major: 'Ekonomi Syariah', packageId: 'TO-1', score: 860, date: '2026-12-26' },
+  { rank: 6, studentId: 'USR-2027-006', name: 'Nabila Syakira', school: 'SMA Negeri 1 Yogyakarta', ptkin: 'UIN Sunan Kalijaga Yogyakarta', major: 'Psikologi Islam', packageId: 'TO-1', score: 840, date: '2026-12-26' },
+  { rank: 7, studentId: 'USR-2027-007', name: 'Bilal Habibi', school: 'MA Negeri 1 Semarang', ptkin: 'UIN Walisongo Semarang', major: 'Ilmu Al-Qur’an dan Tafsir (IAT)', packageId: 'TO-1', score: 820, date: '2026-12-26' },
+  { rank: 8, studentId: 'USR-2027-008', name: 'Hilya Nafisah', school: 'MAN 1 Palembang', ptkin: 'UIN Raden Fatah Palembang', major: 'Perbankan Syariah', packageId: 'TO-1', score: 800, date: '2026-12-27' },
+  { rank: 9, studentId: 'USR-2027-009', name: 'Rafi Al-Ghifari', school: 'MAN 2 Padang', ptkin: 'UIN Imam Bonjol Padang', major: 'Komunikasi dan Penyiaran Islam (KPI)', packageId: 'TO-1', score: 780, date: '2026-12-27' },
+  { rank: 10, studentId: 'USR-2027-010', name: 'Khansa Naura Zahira', school: 'MAN Kota Surabaya', ptkin: 'UIN Sunan Ampel Surabaya', major: 'Manajemen Pendidikan Islam (MPI)', packageId: 'TO-1', score: 760, date: '2026-12-27' }
 ];
 
 export const INITIAL_STUDENTS_2027 = [
@@ -499,6 +567,7 @@ export const INITIAL_STUDENTS_2027 = [
     id: 'USR-2027-001',
     name: 'Siti Aisyah Putri',
     email: 'aisyah.putri@siswa.id',
+    password: 'aisyah123',
     originSchool: 'MAN 1 Jakarta',
     targetPTKIN: 'UIN Syarif Hidayatullah Jakarta',
     targetMajor: 'Pendidikan Agama Islam (PAI)',
@@ -507,12 +576,13 @@ export const INITIAL_STUDENTS_2027 = [
     status: 'Aktif',
     unlockedPackages: ['TO-1'],
     totalTryout: 1,
-    avgScore: 88.0
+    avgScore: 880
   },
   {
     id: 'USR-2027-002',
     name: 'Ahmad Fauzan Al-Farisi',
     email: 'ahmad.fauzan@siswa.id',
+    password: 'siswa123',
     originSchool: 'MAN Insan Cendekia Serpong',
     targetPTKIN: 'UIN Syarif Hidayatullah Jakarta',
     targetMajor: 'Pendidikan Agama Islam (PAI)',
@@ -521,12 +591,13 @@ export const INITIAL_STUDENTS_2027 = [
     status: 'Aktif',
     unlockedPackages: ['TO-1'],
     totalTryout: 1,
-    avgScore: 96.0
+    avgScore: 960
   },
   {
     id: 'USR-2027-003',
     name: 'Nur Aini Azzahra',
     email: 'nur.aini@siswa.id',
+    password: 'siswa123',
     originSchool: 'MAN 2 Kota Bandung',
     targetPTKIN: 'UIN Sunan Gunung Djati Bandung',
     targetMajor: 'Hukum Ekonomi Syariah (Muamalah)',
@@ -535,12 +606,13 @@ export const INITIAL_STUDENTS_2027 = [
     status: 'Aktif',
     unlockedPackages: ['TO-1'],
     totalTryout: 1,
-    avgScore: 94.0
+    avgScore: 940
   },
   {
     id: 'USR-2027-004',
     name: 'Rizky Pratama Hidayat',
     email: 'rizky.pratama@siswa.id',
+    password: 'siswa123',
     originSchool: 'MAN 2 Kota Malang',
     targetPTKIN: 'UIN Maulana Malik Ibrahim Malang',
     targetMajor: 'Teknik Informatika / Sistem Informasi',
@@ -549,12 +621,13 @@ export const INITIAL_STUDENTS_2027 = [
     status: 'Aktif',
     unlockedPackages: ['TO-1'],
     totalTryout: 1,
-    avgScore: 92.0
+    avgScore: 920
   },
   {
     id: 'USR-2027-005',
     name: 'Muhammad Hadi Robbani',
     email: 'hadi.robbani@siswa.id',
+    password: 'siswa123',
     originSchool: 'MAN 1 Medan',
     targetPTKIN: 'UIN Sumatera Utara Medan',
     targetMajor: 'Ekonomi Syariah',
@@ -563,7 +636,7 @@ export const INITIAL_STUDENTS_2027 = [
     status: 'Aktif',
     unlockedPackages: ['TO-1'],
     totalTryout: 1,
-    avgScore: 86.0
+    avgScore: 860
   }
 ];
 
@@ -576,22 +649,22 @@ export const INITIAL_EXAM_HISTORY_2027 = [
     targetPTKIN: 'UIN Syarif Hidayatullah Jakarta',
     targetMajor: 'Pendidikan Agama Islam (PAI)',
     packageId: 'TO-1',
-    packageName: 'Tryout 1 UMPTKIN 2027',
+    packageName: 'TRYOUT 1 UMPTKIN 2027',
     completedAt: '26/12/2026, 14:20',
     totalQuestions: 50,
     correctCount: 44,
     incorrectCount: 6,
     emptyCount: 0,
-    score: 88.0,
-    passingScore: 70,
+    score: 880, // Skala 0 - 1.000
+    passingScore: 700,
     isPassed: true,
     accuracy: 88,
     certificateSerial: 'CERT-UMPTKIN27-TO1-8804',
     subtestScores: {
-      'Penalaran Akademik': { correct: 9, total: 10, score: 90 },
-      'Penalaran Matematika': { correct: 8, total: 10, score: 80 },
-      'Literasi Membaca': { correct: 13, total: 15, score: 87 },
-      'Literasi Ajaran Islam': { correct: 14, total: 15, score: 93 }
+      'Penalaran Akademik': { correct: 9, total: 10, score: 900 },
+      'Penalaran Matematika': { correct: 8, total: 10, score: 800 },
+      'Literasi Membaca': { correct: 13, total: 15, score: 867 },
+      'Literasi Ajaran Islam': { correct: 14, total: 15, score: 933 }
     },
     answers: {
       'TO1-01': 'B', 'TO1-02': 'D', 'TO1-03': 'B', 'TO1-04': 'A', 'TO1-05': 'C',
@@ -609,9 +682,9 @@ export const INITIAL_EXAM_HISTORY_2027 = [
 ];
 
 export const INITIAL_TRANSACTIONS_2027 = [
-  { id: 'TRX-27001', studentName: 'Ahmad Fauzan Al-Farisi', packageName: 'Tryout 1 UMPTKIN 2027 (Berbayar 10K)', amount: 10000, method: 'Konfirmasi WA / QRIS', date: '25/12/2026 14:15', status: 'Berhasil' },
+  { id: 'TRX-27001', studentName: 'Ahmad Fauzan Al-Farisi', packageName: 'TRYOUT 1 UMPTKIN 2027 (Berbayar 10K)', amount: 10000, method: 'Konfirmasi WA / QRIS', date: '25/12/2026 14:15', status: 'Berhasil' },
   { id: 'TRX-27002', studentName: 'Nur Aini Azzahra', packageName: 'Bimbel Intensif Berbayar 10K', amount: 10000, method: 'Konfirmasi WA / Transfer', date: '25/12/2026 16:40', status: 'Berhasil' },
-  { id: 'TRX-27003', studentName: 'Rizky Pratama Hidayat', packageName: 'Tryout 1 UMPTKIN 2027 (Gratis Bersyarat)', amount: 0, method: 'Verifikasi Syarat WA', date: '26/12/2026 09:20', status: 'Berhasil' },
-  { id: 'TRX-27004', studentName: 'Siti Aisyah Putri', packageName: 'Tryout 1 UMPTKIN 2027 (Berbayar 10K)', amount: 10000, method: 'Konfirmasi WA / QRIS', date: '26/12/2026 13:10', status: 'Berhasil' },
+  { id: 'TRX-27003', studentName: 'Rizky Pratama Hidayat', packageName: 'TRYOUT 1 UMPTKIN 2027 (Gratis Bersyarat)', amount: 0, method: 'Verifikasi Syarat WA', date: '26/12/2026 09:20', status: 'Berhasil' },
+  { id: 'TRX-27004', studentName: 'Siti Aisyah Putri', packageName: 'TRYOUT 1 UMPTKIN 2027 (Berbayar 10K)', amount: 10000, method: 'Konfirmasi WA / QRIS', date: '26/12/2026 13:10', status: 'Berhasil' },
   { id: 'TRX-27005', studentName: 'Muhammad Hadi Robbani', packageName: 'Bimbel Gratis UMPTKIN — 4 Januari', amount: 0, method: 'Verifikasi Syarat WA', date: '26/12/2026 19:05', status: 'Pending' }
 ];

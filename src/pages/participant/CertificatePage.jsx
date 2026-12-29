@@ -1,8 +1,19 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { OfficialCertificateArtwork } from '../../components/participant/OfficialCertificateArtwork';
+import { Modal } from '../../components/common/Modal';
 import logoImg from '../../assets/logo.png';
-import { Award, Lock, Download, Printer, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import {
+  Award,
+  Lock,
+  Download,
+  Printer,
+  ShieldCheck,
+  CheckCircle2,
+  Share2,
+  Smartphone,
+  Image as ImageIcon
+} from 'lucide-react';
 
 export const CertificatePage = () => {
   const {
@@ -18,8 +29,9 @@ export const CertificatePage = () => {
   const svgRef = useRef(null);
   const [logoDataUri, setLogoDataUri] = useState('');
   const [isExporting, setIsExporting] = useState(false);
+  // Revisi A.11: Modal Pratinjau Gambar PNG HD + Simpan langsung ke Galeri Foto HP (iPhone & Android)
+  const [savedPreviewModal, setSavedPreviewModal] = useState(null); // { dataUrl, fileName, blob }
 
-  // Pre-embed official logo as base64 data URI so SVG -> Canvas PNG HD export is 100% self-contained
   useEffect(() => {
     let active = true;
     fetch(logoImg)
@@ -39,11 +51,9 @@ export const CertificatePage = () => {
     };
   }, []);
 
+  // Strict studentId matching (Revisi A.16)
   const myHistory = useMemo(
-    () =>
-      examHistory.filter(
-        (h) => !currentUser || h.studentId === currentUser.id || h.studentName === currentUser.name
-      ),
+    () => (currentUser ? examHistory.filter((h) => h.studentId === currentUser.id) : []),
     [examHistory, currentUser]
   );
 
@@ -58,27 +68,25 @@ export const CertificatePage = () => {
   const selectedPkg = packages.find((p) => p.id === selectedPkgId) || packages[0];
   const resultForPkg = myHistory.find((h) => h.packageId === selectedPkgId) || null;
 
-  // Compute Official National Ranking for this package
   const rankInfo = useMemo(() => {
     if (!resultForPkg) return { rank: '-', total: 0 };
     const list = rankings
       .filter((r) => r.packageId === selectedPkgId)
       .sort((a, b) => b.score - a.score);
-    const idx = list.findIndex(
-      (r) => r.isCurrentUser || r.name === resultForPkg.studentName
-    );
+    const idx = list.findIndex((r) => r.studentId === resultForPkg.studentId);
     return {
       rank: idx >= 0 ? idx + 1 : 1,
       total: Math.max(list.length, 1)
     };
   }, [rankings, selectedPkgId, resultForPkg]);
 
-  // Export exact live SVG Certificate to Ultra-HD 2400 x 1697 PNG
-  const handleDownloadCertificatePNG = () => {
-    if (!resultForPkg || !svgRef.current) return;
-    setIsExporting(true);
-
-    try {
+  // Helper: Render live SVG into 2400x1697 PNG Blob + DataURL
+  const renderCertificateToPng = () =>
+    new Promise((resolve, reject) => {
+      if (!resultForPkg || !svgRef.current) {
+        reject(new Error('Sertifikat belum siap'));
+        return;
+      }
       const serializer = new XMLSerializer();
       const clone = svgRef.current.cloneNode(true);
       clone.setAttribute('width', '2400');
@@ -98,42 +106,94 @@ export const CertificatePage = () => {
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         URL.revokeObjectURL(url);
 
-        const link = document.createElement('a');
-        link.download = `Sertifikat_Resmi_${resultForPkg.packageId}_${resultForPkg.studentName.replace(/\s+/g, '_')}.png`;
-        link.href = canvas.toDataURL('image/png', 1.0);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        const dataUrl = canvas.toDataURL('image/png', 1.0);
+        const safeStudent = (resultForPkg.studentName || 'Peserta').replace(/[^a-zA-Z0-9]+/g, '_');
+        const fileName = `SERTIFIKAT_${resultForPkg.packageId}_${safeStudent}.png`;
 
-        setIsExporting(false);
-        showToast('Sertifikat resmi Ultra-HD (2400×1697 px) berhasil diunduh!', 'success');
+        canvas.toBlob(
+          (blob) => {
+            if (blob) resolve({ blob, dataUrl, fileName });
+            else reject(new Error('Gagal membuat file gambar'));
+          },
+          'image/png',
+          1.0
+        );
       };
       img.onerror = () => {
         URL.revokeObjectURL(url);
-        setIsExporting(false);
-        showToast('Gagal mengekspor gambar sertifikat.', 'error');
+        reject(new Error('Gagal merender sertifikat'));
       };
       img.src = url;
+    });
+
+  // 1) Simpan Langsung ke Galeri Foto HP (iOS / Android Share Sheet -> "Simpan Gambar / Save Image") + Buka Modal Gambar
+  const handleSaveToPhoneGallery = async () => {
+    setIsExporting(true);
+    try {
+      const { blob, dataUrl, fileName } = await renderCertificateToPng();
+      const pngFile = new File([blob], fileName, { type: 'image/png' });
+
+      if (navigator.canShare && navigator.canShare({ files: [pngFile] })) {
+        try {
+          await navigator.share({
+            files: [pngFile],
+            title: `Sertifikat ${(resultForPkg.packageName || '').toUpperCase()}`,
+            text: `Sertifikat Resmi ${(resultForPkg.packageName || '').toUpperCase()} - ${resultForPkg.studentName}`
+          });
+          setIsExporting(false);
+          showToast('Pilih "Simpan Gambar / Save Image" agar masuk ke Galeri Foto HP!', 'success');
+          return;
+        } catch {
+          // User closed share sheet or WebView blocked share -> fall through to modal preview!
+        }
+      }
+
+      // Open high-res image modal where iPhone/Android users can long-press -> Simpan ke Foto / Galeri!
+      setSavedPreviewModal({ blob, dataUrl, fileName });
+      setIsExporting(false);
+    } catch {
+      setIsExporting(false);
+      showToast('Gagal menyiapkan gambar sertifikat.', 'error');
+    }
+  };
+
+  // 2) Unduh File PNG HD (Blob URL download + tampilkan panduan lokasi penyimpanan & gambar siap simpan ke Galeri)
+  const handleDownloadCertificatePNG = async () => {
+    setIsExporting(true);
+    try {
+      const { blob, dataUrl, fileName } = await renderCertificateToPng();
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+
+      setSavedPreviewModal({ blob, dataUrl, fileName });
+      setIsExporting(false);
+      showToast('File PNG Sertifikat berhasil diunduh! Lihat panduan simpan ke Galeri HP.', 'success');
     } catch {
       setIsExporting(false);
       showToast('Terjadi kesalahan saat mengunduh sertifikat.', 'error');
     }
   };
 
-  // Vector Print / Save as PDF (A4 Landscape)
+  // 3) Cetak / Simpan sebagai File PDF A4 Landscape
   const handlePrintPDF = () => {
     if (!resultForPkg || !svgRef.current) return;
     const serializer = new XMLSerializer();
     const svgMarkup = serializer.serializeToString(svgRef.current);
     const win = window.open('', '_blank', 'width=1200,height=860');
     if (!win) {
-      showToast('Izinkan pop-up browser untuk mencetak PDF sertifikat.', 'info');
+      showToast('Izinkan pop-up browser untuk menyimpan PDF sertifikat.', 'info');
       return;
     }
     win.document.write(`<!DOCTYPE html>
 <html>
 <head>
-  <title>Sertifikat ${resultForPkg.packageName} - ${resultForPkg.studentName}</title>
+  <title>SERTIFIKAT ${(resultForPkg.packageName || '').toUpperCase()} - ${resultForPkg.studentName}</title>
   <style>
     @page { size: A4 landscape; margin: 0; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -157,13 +217,13 @@ export const CertificatePage = () => {
       <div className="bg-white rounded-3xl p-6 border border-emerald-100 shadow-2xs">
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-bold border border-emerald-200/70 mb-2">
           <Award className="w-3.5 h-3.5 text-emerald-600" />
-          Menu 12 • Sertifikat Akademik Resmi Terverifikasi
+          Menu 12 • Sertifikat Akademik Resmi Terverifikasi (Skor 0–1.000)
         </span>
         <h2 className="text-xl sm:text-2xl font-black text-slate-900">
           Sertifikat Hasil Tryout 1–5 & Simulasi 1–2
         </h2>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Sertifikat resmi berbingkai guilloche islami, lengkap dengan Nama, Target Kampus & Jurusan, Rincian Nilai 4 Subtes, Ranking Nasional, Segel Emas, & QR Verifikasi Anti-Penyalahgunaan.
+          Dilengkapi fitur <b>Simpan Langsung ke Galeri Foto HP</b> (iPhone & Android) maupun unduhan file PNG Ultra-HD dan PDF A4.
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2">
@@ -186,7 +246,7 @@ export const CertificatePage = () => {
                 ) : (
                   <Lock className="w-3.5 h-3.5 opacity-60" />
                 )}
-                <span>{pkg.name.replace(' UMPTKIN 2027', '')}</span>
+                <span>{pkg.name.toUpperCase()}</span>
               </button>
             );
           })}
@@ -200,45 +260,59 @@ export const CertificatePage = () => {
             <Lock className="w-8 h-8" />
           </div>
           <h3 className="text-lg font-black text-slate-900">
-            Sertifikat {selectedPkg?.name} Belum Tersedia
+            SERTIFIKAT {(selectedPkg?.name || '').toUpperCase()} BELUM TERSEDIA
           </h3>
           <p className="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
-            Demi mencegah penyalahgunaan sertifikat, unduhan hanya terbuka secara otomatis setelah Anda menyelesaikan pengerjaan <b>{selectedPkg?.name}</b> hingga tuntas.
+            Demi mencegah penyalahgunaan sertifikat, unduhan hanya terbuka secara otomatis setelah Anda menyelesaikan pengerjaan <b>{(selectedPkg?.name || '').toUpperCase()}</b> hingga tuntas.
           </p>
         </div>
       ) : (
         <div className="space-y-4">
-          {/* Anti-Abuse Security & Export Action Bar */}
-          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-xs text-emerald-950">
-              <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0" />
-              <span>
-                <b>Proteksi Keaslian Kriptografis:</b> QR Verifikasi, watermark mikro, & nomor seri{' '}
-                <code className="font-mono font-bold bg-white px-1.5 py-0.5 rounded border border-emerald-200">
-                  {resultForPkg.certificateSerial}
-                </code>{' '}
-                dikunci otomatis sesuai hasil CBT.
-              </span>
+          {/* Action Bar with Direct Save-to-Phone-Gallery Support (Revisi A.11) */}
+          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5 text-xs text-emerald-950">
+              <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-extrabold">
+                  No. Seri Resmi:{' '}
+                  <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-emerald-200">
+                    {resultForPkg.certificateSerial}
+                  </code>
+                </p>
+                <p className="text-[11px] text-slate-600 mt-0.5">
+                  Pengguna <b>iPhone / Android</b>: Klik tombol hijau <b>Simpan ke Galeri HP</b> agar gambar langsung masuk ke aplikasi <b>Foto / Galeri</b>.
+                </p>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={handlePrintPDF}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-extrabold transition-colors cursor-pointer"
+                disabled={isExporting}
+                onClick={handleSaveToPhoneGallery}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-extrabold shadow-sm transition-colors cursor-pointer"
               >
-                <Printer className="w-4 h-4 text-emerald-700" />
-                <span>Cetak / Simpan PDF</span>
+                <Smartphone className="w-4 h-4" />
+                <span>{isExporting ? 'Menyiapkan...' : 'Simpan ke Galeri HP'}</span>
               </button>
 
               <button
                 type="button"
                 disabled={isExporting}
                 onClick={handleDownloadCertificatePNG}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-extrabold shadow-sm transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-emerald-950 text-xs font-black shadow-xs transition-colors cursor-pointer"
               >
                 <Download className="w-4 h-4" />
-                <span>{isExporting ? 'Menyiapkan HD...' : 'Unduh PNG Ultra-HD'}</span>
+                <span>Unduh File PNG HD</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handlePrintPDF}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-extrabold transition-colors cursor-pointer"
+              >
+                <Printer className="w-4 h-4 text-emerald-700" />
+                <span>Cetak PDF</span>
               </button>
             </div>
           </div>
@@ -251,6 +325,7 @@ export const CertificatePage = () => {
               brandName={siteSettings.brandName || 'INFO UMPTKIN 2027'}
               founderName={siteSettings.founderName || 'Lenny Agustin, S. Pd.'}
               founderRole={siteSettings.founderRole || 'Founder INFO UMPTKIN'}
+              signatureDataUri={siteSettings.signatureDataUri || ''}
               rankInfo={rankInfo}
               rankingPublished={Boolean(selectedPkg?.rankingPublished)}
               logoDataUri={logoDataUri}
@@ -259,6 +334,72 @@ export const CertificatePage = () => {
           </div>
         </div>
       )}
+
+      {/* Modal Simpan Gambar ke Galeri Foto HP & Panduan Lokasi File (Revisi A.11) */}
+      <Modal
+        isOpen={Boolean(savedPreviewModal)}
+        onClose={() => setSavedPreviewModal(null)}
+        title="Simpan Sertifikat Langsung ke Galeri Foto HP"
+        maxWidth="max-w-2xl"
+      >
+        {savedPreviewModal && (
+          <div className="space-y-4 text-xs">
+            <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 space-y-1.5">
+              <p className="font-black flex items-center gap-1.5 text-emerald-900">
+                <ImageIcon className="w-4 h-4 text-emerald-700" />
+                <span>Cara Agar Masuk Langsung ke Galeri / Aplikasi Foto HP (iPhone & Android):</span>
+              </p>
+              <ol className="list-decimal pl-4 space-y-1 text-slate-700 leading-relaxed">
+                <li>
+                  <b>Tekan & Tahan (Long-Press) gambar sertifikat di bawah ini selama 2 detik</b>, lalu pilih{' '}
+                  <b>&ldquo;Simpan ke Foto / Save to Photos / Download Gambar&rdquo;</b> — gambar otomatis langsung masuk ke <b>Galeri Foto HP</b>!
+                </li>
+                <li>
+                  Atau jika Anda menekan tombol Unduh File: pada <b>iPhone</b> file tersimpan di aplikasi bawaan{' '}
+                  <b>&ldquo;File&rdquo; (ikon map biru) → folder &ldquo;Unduhan / Downloads&rdquo;</b>, dan pada <b>Android / Laptop</b> tersimpan di folder <b>Downloads</b>.
+                </li>
+              </ol>
+            </div>
+
+            <div className="rounded-2xl overflow-hidden border-2 border-emerald-500 shadow-md bg-slate-100 p-2">
+              <img
+                src={savedPreviewModal.dataUrl}
+                alt="Tekan dan Tahan untuk Simpan ke Galeri Foto"
+                className="w-full h-auto rounded-xl block"
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              {typeof navigator !== 'undefined' && navigator.share && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const f = new File([savedPreviewModal.blob], savedPreviewModal.fileName, {
+                        type: 'image/png'
+                      });
+                      await navigator.share({ files: [f], title: savedPreviewModal.fileName });
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold cursor-pointer"
+                >
+                  <Share2 className="w-4 h-4" />
+                  <span>Bagikan / Save Image ke Galeri</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSavedPreviewModal(null)}
+                className="py-2.5 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+              >
+                Selesai
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

@@ -12,7 +12,7 @@ import { LoginPage } from './pages/participant/LoginPage';
 import { RegisterPage } from './pages/participant/RegisterPage';
 import { ExamPage } from './pages/participant/ExamPage';
 
-// 15 Authenticated Student Portal Menu Pages (+ #16 Log Out action)
+// Authenticated Student Portal Menu Pages (16 Menus + Log Out)
 import { DashboardPage } from './pages/participant/DashboardPage';
 import { ExamPackagesPage } from './pages/participant/ExamPackagesPage';
 import { BimbelPackagesPage } from './pages/participant/BimbelPackagesPage';
@@ -21,11 +21,12 @@ import { ResultsAnalysisPage } from './pages/participant/ResultsAnalysisPage';
 import { RankingPage } from './pages/participant/RankingPage';
 import { StudyMaterialsPage } from './pages/participant/StudyMaterialsPage';
 import { AptitudeTestPage } from './pages/participant/AptitudeTestPage';
-import { MajorsDirectoryPage } from './pages/participant/MajorsDirectoryPage';
 import { CampusesDirectoryPage } from './pages/participant/CampusesDirectoryPage';
+import { MajorsDirectoryPage } from './pages/participant/MajorsDirectoryPage';
 import { CertificatePage } from './pages/participant/CertificatePage';
 import { TestimonialsPage } from './pages/participant/TestimonialsPage';
 import { WaGroupsPage } from './pages/participant/WaGroupsPage';
+import { GaleriBimbelPage } from './pages/participant/GaleriBimbelPage';
 import { ProfilePage } from './pages/participant/ProfilePage';
 
 // Comprehensive Admin Pages
@@ -140,7 +141,6 @@ export const App = () => {
   }
 
   // ================= 2. PARTICIPANT PORTAL BUILD =================
-  // Standalone screens (Public Landing, Login, Register, Fullscreen CBT Exam)
   if (currentPage === 'landing') {
     return (
       <>
@@ -177,7 +177,7 @@ export const App = () => {
     );
   }
 
-  // If logged out and hitting an internal page, show Login
+  // Unauthenticated visitors go to LandingPage (no auto demo login - Revisi A.21)
   if (!currentUser) {
     return (
       <>
@@ -207,16 +207,20 @@ export const App = () => {
         return <StudyMaterialsPage />;
       case 'tes-bakat-minat':
         return <AptitudeTestPage />;
-      case 'rekomendasi-jurusan':
-        return siteSettings.enableMajorsMenu !== false ? <MajorsDirectoryPage /> : <DashboardPage />;
+      case 'daftar-kampus':
       case 'rekomendasi-kampus':
         return <CampusesDirectoryPage />;
+      case 'daftar-jurusan':
+      case 'rekomendasi-jurusan':
+        return siteSettings.enableMajorsMenu !== false ? <MajorsDirectoryPage /> : <DashboardPage />;
       case 'sertifikat':
         return <CertificatePage />;
       case 'testimoni':
         return <TestimonialsPage />;
       case 'grup-whatsapp':
         return <WaGroupsPage />;
+      case 'galeri-bimbel':
+        return <GaleriBimbelPage />;
       case 'profile':
         return <ProfilePage />;
       default:
