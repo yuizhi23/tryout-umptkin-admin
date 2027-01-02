@@ -494,7 +494,8 @@ export const AdminSettingsPage = () => {
                     <NationalCampusIllustration
                       theme={form.bannerTheme || 'campus'}
                       customImageUrl={form.bannerImageUrl || ''}
-                      className="w-full max-w-[300px] h-[140px] object-contain"
+                      variant="card"
+                      className="w-full max-w-[360px] h-[165px] rounded-xl shadow-xs border border-white/80 block"
                     />
                   )}
                 </div>

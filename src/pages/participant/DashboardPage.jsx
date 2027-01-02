@@ -131,7 +131,8 @@ export const DashboardPage = () => {
         <NationalCampusIllustration
           customImageUrl={siteSettings.bannerImageUrl}
           theme={siteSettings.bannerTheme || 'campus'}
-          className="hidden md:block absolute right-2 bottom-0 h-52 lg:h-56 w-auto max-w-[44%] pointer-events-none select-none drop-shadow-xs"
+          variant="hero"
+          className="hidden md:block absolute right-0 top-0 h-full w-[48%] lg:w-[50%] pointer-events-none select-none"
         />
 
         <div className="relative z-10 max-w-xl">
@@ -163,12 +164,13 @@ export const DashboardPage = () => {
               <span>Lihat Jadwal Bimbel</span>
             </button>
           </div>
-          {siteSettings.bannerImageUrl && (
-            <div className="md:hidden mt-4 rounded-2xl overflow-hidden border border-white/70 bg-white/40">
-              <img
-                src={siteSettings.bannerImageUrl}
-                alt="Banner Utama"
-                className="w-full max-h-48 object-contain mx-auto block"
+          {(siteSettings.bannerTheme || 'campus') !== 'none' && (
+            <div className="md:hidden mt-4">
+              <NationalCampusIllustration
+                customImageUrl={siteSettings.bannerImageUrl}
+                theme={siteSettings.bannerTheme || 'campus'}
+                variant="card"
+                className="w-full h-44 sm:h-52 rounded-2xl border border-white/70 shadow-xs block"
               />
             </div>
           )}

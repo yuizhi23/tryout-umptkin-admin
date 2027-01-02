@@ -93,7 +93,8 @@ export const LandingPage = () => {
           <NationalCampusIllustration
             customImageUrl={siteSettings.bannerImageUrl}
             theme={siteSettings.bannerTheme || 'campus'}
-            className="hidden lg:block absolute right-4 bottom-0 h-64 xl:h-72 w-auto max-w-[44%] pointer-events-none select-none drop-shadow-xs"
+            variant="hero"
+            className="hidden lg:block absolute right-0 top-0 h-full w-[48%] xl:w-[50%] pointer-events-none select-none"
           />
 
           <div className="relative z-10 max-w-xl space-y-4">
@@ -129,12 +130,13 @@ export const LandingPage = () => {
                 <span>Hubungi WA Admin</span>
               </a>
             </div>
-            {siteSettings.bannerImageUrl && (
-              <div className="lg:hidden mt-4 rounded-2xl overflow-hidden border border-white/70 bg-white/40">
-                <img
-                  src={siteSettings.bannerImageUrl}
-                  alt="Banner Kampus Impian"
-                  className="w-full max-h-56 object-contain mx-auto block"
+            {(siteSettings.bannerTheme || 'campus') !== 'none' && (
+              <div className="lg:hidden mt-5">
+                <NationalCampusIllustration
+                  customImageUrl={siteSettings.bannerImageUrl}
+                  theme={siteSettings.bannerTheme || 'campus'}
+                  variant="card"
+                  className="w-full h-48 sm:h-56 rounded-2xl border border-white/70 shadow-xs block"
                 />
               </div>
             )}
