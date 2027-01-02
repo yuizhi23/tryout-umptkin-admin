@@ -3,15 +3,9 @@ import { useApp } from '../../context/AppContext';
 import { Modal } from '../../components/common/Modal';
 import { Plus, Edit3, Trash2 } from 'lucide-react';
 
-const DIMENSIONS = [
-  'Pendidikan',
-  'Syariah & Hukum',
-  'Ekonomi & Bisnis',
-  'Keislaman & Humaniora',
-  'Komunikasi & Sosial',
-  'Sains & Teknologi',
-  'Kesehatan'
-];
+import { APTITUDE_DIMENSIONS } from '../../data/aptitudeData';
+
+const DIMENSIONS = APTITUDE_DIMENSIONS;
 
 export const AdminMaterialsAndAptitudePage = () => {
   const {
@@ -44,7 +38,7 @@ export const AdminMaterialsAndAptitudePage = () => {
   const [editingApt, setEditingApt] = useState(null);
   const [aptForm, setAptForm] = useState({
     question: '',
-    dimension: 'Pendidikan',
+    dimension: DIMENSIONS[0],
     weight: 10
   });
 
@@ -83,7 +77,7 @@ export const AdminMaterialsAndAptitudePage = () => {
 
   const openAptCreate = () => {
     setEditingApt(null);
-    setAptForm({ question: '', dimension: 'Pendidikan', weight: 10 });
+    setAptForm({ question: '', dimension: DIMENSIONS[0], weight: 10 });
     setAptModal(true);
   };
 

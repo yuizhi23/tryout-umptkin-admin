@@ -59,7 +59,7 @@ export const AdminCommunityPage = () => {
     description: ''
   });
 
-  // WA Group Modal
+  // WA Group Modal (Revisi #9: Mendukung Upload/Edit Gambar Poster Grup WA)
   const [waModal, setWaModal] = useState(false);
   const [editingWa, setEditingWa] = useState(null);
   const [waForm, setWaForm] = useState({
@@ -69,8 +69,22 @@ export const AdminCommunityPage = () => {
     description: '',
     joinMode: 'wa_admin',
     directGroupUrl: 'https://chat.whatsapp.com/',
-    waMessage: ''
+    waMessage: '',
+    posterUrl: ''
   });
+
+  const handleWaPosterUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const uri = await compressPhotoToDataUri(file);
+      setWaForm((prev) => ({ ...prev, posterUrl: uri }));
+      showToast('Poster grup WA berhasil diunggah!', 'success');
+    } catch {
+      showToast('Gagal membaca file gambar poster.', 'error');
+    }
+    e.target.value = '';
+  };
 
   // Testimonial Modal
   const [tstModal, setTstModal] = useState(false);
@@ -263,7 +277,8 @@ export const AdminCommunityPage = () => {
                   description: '',
                   joinMode: 'wa_admin',
                   directGroupUrl: 'https://chat.whatsapp.com/',
-                  waMessage: ''
+                  waMessage: '',
+                  posterUrl: ''
                 });
                 setWaModal(true);
               }}
@@ -280,6 +295,13 @@ export const AdminCommunityPage = () => {
                 className="bg-white rounded-3xl p-5 border border-emerald-100 shadow-2xs flex flex-col justify-between space-y-3"
               >
                 <div>
+                  {g.posterUrl && (
+                    <img
+                      src={g.posterUrl}
+                      alt={`Poster ${g.name}`}
+                      className="w-full max-h-44 object-contain bg-slate-50 rounded-2xl border border-slate-100 mb-3"
+                    />
+                  )}
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
                       g.joinMode === 'direct_link'
@@ -298,12 +320,12 @@ export const AdminCommunityPage = () => {
                     type="button"
                     onClick={() => {
                       setEditingWa(g);
-                      setWaForm({ ...g });
+                      setWaForm({ posterUrl: '', ...g });
                       setWaModal(true);
                     }}
                     className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-900 text-xs font-extrabold cursor-pointer"
                   >
-                    <Edit3 className="w-3.5 h-3.5" /> Edit Mode / Link
+                    <Edit3 className="w-3.5 h-3.5" /> Edit Poster / Link
                   </button>
                   <button
                     type="button"
@@ -643,6 +665,54 @@ export const AdminCommunityPage = () => {
               onChange={(e) => setWaForm({ ...waForm, description: e.target.value })}
               className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200"
             />
+          </div>
+
+          {/* Editor Gambar Poster Grup WhatsApp (Revisi #9) */}
+          <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <label className="font-extrabold text-emerald-950 flex items-center gap-1.5">
+                <ImageIcon className="w-4 h-4 text-emerald-700" />
+                <span>Gambar Poster Grup WhatsApp</span>
+              </label>
+              {waForm.posterUrl && (
+                <button
+                  type="button"
+                  onClick={() => setWaForm((prev) => ({ ...prev, posterUrl: '' }))}
+                  className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                >
+                  Reset ke Poster Default
+                </button>
+              )}
+            </div>
+
+            <label className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold cursor-pointer">
+              <Upload className="w-3.5 h-3.5" />
+              <span>Upload Gambar Poster Baru (JPG / PNG)</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleWaPosterUpload}
+                className="hidden"
+              />
+            </label>
+
+            <input
+              type="text"
+              value={waForm.posterUrl?.startsWith('data:') ? '' : waForm.posterUrl || ''}
+              onChange={(e) => setWaForm((prev) => ({ ...prev, posterUrl: e.target.value }))}
+              placeholder="Atau tempel URL gambar poster (https://...)"
+              className="w-full px-3 py-2 rounded-xl bg-white border border-emerald-200"
+            />
+
+            {waForm.posterUrl && (
+              <div className="bg-white rounded-xl p-2 border border-emerald-200 text-center">
+                <img
+                  src={waForm.posterUrl}
+                  alt="Preview Poster Grup WA"
+                  className="max-h-44 mx-auto object-contain rounded-lg"
+                />
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-2 pt-2">

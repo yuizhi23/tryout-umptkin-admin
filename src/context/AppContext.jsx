@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import confetti from 'canvas-confetti';
+import { supabase, invokePortalAuth } from '../lib/supabaseClient';
 import { TRYOUT_1_QUESTIONS } from '../data/tryout1Questions';
 import { AVATAR_HIJAB_EMERALD, AVATAR_HIJAB_CREAM } from '../data/islamicAvatars';
 import { PTKIN_59_CAMPUSES, MASTER_PRODI_TEMPLATES, generate1392Majors } from '../data/ptkinDirectory';
@@ -7,6 +8,7 @@ import { PTN_125_CAMPUSES, MASTER_PTN_PRODI_TEMPLATES, generate8307PtnMajors } f
 import { INITIAL_STUDY_MATERIALS } from '../data/studyMaterialsData';
 import { INITIAL_APTITUDE_QUESTIONS, computeTop5Recommendations } from '../data/aptitudeData';
 import {
+  DEFAULT_CERTIFICATE_CONFIG,
   INITIAL_SITE_SETTINGS,
   INITIAL_EXAM_PACKAGES,
   INITIAL_BIMBEL_PACKAGES,
@@ -15,8 +17,6 @@ import {
   INITIAL_WA_GROUPS,
   INITIAL_GALLERY_ITEMS,
   INITIAL_RANKINGS_2027,
-  INITIAL_STUDENTS_2027,
-  INITIAL_EXAM_HISTORY_2027,
   INITIAL_TRANSACTIONS_2027
 } from '../data/platformSeedData';
 
@@ -37,14 +37,94 @@ const readStorage = (key, fallback) => {
   }
 };
 
+const writeStorage = (key, value) => {
+  try {
+    if (value === undefined || value === null) {
+      localStorage.removeItem(key);
+    } else {
+      localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+    }
+  } catch {
+    // Ignore storage quota exceeded so React never crashes when large images are cached
+  }
+};
+
+const mapProfileRowToStudent = (row) => ({
+  id: row.id,
+  name: row.name || 'Peserta',
+  email: row.email || '',
+  phone: row.phone || '',
+  originSchool: row.origin_school || 'SMA / MA Sederajat',
+  targetPTKIN: row.target_ptkin || 'Universitas Indonesia',
+  targetMajor: row.target_major || 'Ilmu Hukum',
+  avatar: row.avatar || AVATAR_HIJAB_EMERALD,
+  studyDays: row.study_days || 1,
+  status: row.status || 'Aktif',
+  unlockedPackages: Array.isArray(row.unlocked_packages) ? row.unlocked_packages : [],
+  savedExamSessions: row.saved_exam_sessions || {},
+  aptitudeResult: row.aptitude_result || null,
+  readAnnouncementIds: Array.isArray(row.read_announcement_ids) ? row.read_announcement_ids : [],
+  totalTryout: Number(row.total_tryout || 0),
+  avgScore: Number(row.avg_score || 0),
+  registeredDate: row.registered_date || '',
+  joinedDate: row.registered_date || ''
+});
+
+const mapResultRowToHistory = (r) => ({
+  id: r.id,
+  studentId: r.user_id,
+  studentName: r.student_name,
+  studentSchool: r.student_school,
+  targetPTKIN: r.target_ptkin,
+  targetMajor: r.target_major,
+  packageId: r.package_id,
+  packageName: r.package_name,
+  completedAt: r.completed_at,
+  totalQuestions: Number(r.total_questions || 50),
+  correctCount: Number(r.correct_count || 0),
+  incorrectCount: Number(r.incorrect_count || 0),
+  emptyCount: Number(r.empty_count || 0),
+  score: Number(r.score || 0),
+  passingScore: Number(r.passing_score || 700),
+  isPassed: Boolean(r.is_passed),
+  accuracy: Number(r.accuracy || 0),
+  certificateSerial: r.certificate_serial,
+  subtestScores: r.subtest_scores || {},
+  answers: r.answers || {}
+});
+
+const mapRankingRow = (r, idx = 0) => ({
+  id: r.id,
+  rank: idx + 1,
+  studentId: r.user_id || r.student_id,
+  name: r.name,
+  school: r.school || '',
+  ptkin: r.ptkin || '',
+  major: r.major || '',
+  packageId: r.package_id || 'TO-1',
+  score: Number(r.score || 0),
+  date: r.exam_date || ''
+});
+
+const mapTestimonialRow = (t) => ({
+  id: t.id,
+  userId: t.user_id || null,
+  authorId: t.user_id || t.author_id || 'SEED',
+  name: t.name,
+  school: t.school || '',
+  acceptedAt: t.accepted_at || '',
+  year: t.year_label || 'Pejuang 2027',
+  rating: Number(t.rating || 5),
+  quote: t.quote || '',
+  approved: t.approved !== false
+});
+
 export const AppProvider = ({ children }) => {
   const [mode] = useState(APP_ROLE);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
 
-  // Participant Auth: defaults to null (no auto-login to demo account, per Revisi #20 & #21)
-  const [currentUser, setCurrentUser] = useState(() => readStorage('umptkin27v2_user', null));
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(
-    () => localStorage.getItem('umptkin27v2_admin_auth') === 'true'
-  );
+  const [currentUser, setCurrentUser] = useState(() => readStorage('umptkin27v3_user', null));
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
 
   const [adminUser] = useState({
     id: 'ADM-01',
@@ -55,97 +135,355 @@ export const AppProvider = ({ children }) => {
   });
 
   const [currentPage, setCurrentPage] = useState(() => {
-    const saved = localStorage.getItem('umptkin27v2_page');
+    const saved = localStorage.getItem('umptkin27v3_page');
     if (APP_ROLE === 'admin') {
       return saved && saved.startsWith('admin-') ? saved : 'admin-dashboard';
     }
-    if (!readStorage('umptkin27v2_user', null)) {
+    if (!readStorage('umptkin27v3_user', null)) {
       return 'landing';
     }
     return saved && !saved.startsWith('admin-') ? saved : 'dashboard';
   });
   const [pageParams, setPageParams] = useState({});
+  // Revisi #8: Navigation history stack for "← Kembali" button on every menu
+  const [navHistory, setNavHistory] = useState([]);
 
-  // Global Site Settings
-  const [siteSettings, setSiteSettings] = useState(() =>
-    readStorage('umptkin27v2_settings', INITIAL_SITE_SETTINGS)
-  );
+  // Global Site Settings (merged safely with DEFAULT_CERTIFICATE_CONFIG)
+  const [siteSettings, setSiteSettings] = useState(() => {
+    const cached = readStorage('umptkin27v3_settings', INITIAL_SITE_SETTINGS);
+    return {
+      ...INITIAL_SITE_SETTINGS,
+      ...cached,
+      certificateConfig: {
+        ...DEFAULT_CERTIFICATE_CONFIG,
+        ...(cached?.certificateConfig || {})
+      }
+    };
+  });
 
   // Collections
   const [packages, setPackages] = useState(() =>
-    readStorage('umptkin27v2_packages', INITIAL_EXAM_PACKAGES)
+    readStorage('umptkin27v3_packages', INITIAL_EXAM_PACKAGES)
   );
+  // Revisi #4: Default unlockedPackages is EMPTY [] — student must unlock via WA Access Code or Admin unlock!
   const [unlockedPackages, setUnlockedPackages] = useState(() =>
-    readStorage('umptkin27v2_unlocked', ['TO-1'])
+    readStorage('umptkin27v3_unlocked', [])
   );
   const [questions, setQuestions] = useState(() =>
-    readStorage('umptkin27v2_questions', TRYOUT_1_QUESTIONS)
+    readStorage('umptkin27v3_questions', TRYOUT_1_QUESTIONS)
   );
   const [bimbelPackages, setBimbelPackages] = useState(() =>
-    readStorage('umptkin27v2_bimbel', INITIAL_BIMBEL_PACKAGES)
+    readStorage('umptkin27v3_bimbel', INITIAL_BIMBEL_PACKAGES)
   );
   const [studyMaterials, setStudyMaterials] = useState(() =>
-    readStorage('umptkin27v2_materials', INITIAL_STUDY_MATERIALS)
+    readStorage('umptkin27v3_materials', INITIAL_STUDY_MATERIALS)
   );
   const [aptitudeQuestions, setAptitudeQuestions] = useState(() =>
-    readStorage('umptkin27v2_aptitude_q', INITIAL_APTITUDE_QUESTIONS)
+    readStorage('umptkin27v3_aptitude_q', INITIAL_APTITUDE_QUESTIONS)
   );
   const [aptitudeResult, setAptitudeResult] = useState(() =>
-    readStorage('umptkin27v2_aptitude_res', null)
+    readStorage('umptkin27v3_aptitude_res', null)
   );
 
-  // Campuses: 125 PTN & 59 PTKIN
   const [ptnCampuses, setPtnCampuses] = useState(() =>
-    readStorage('umptkin27v2_ptn_campuses', PTN_125_CAMPUSES)
+    readStorage('umptkin27v3_ptn_campuses', PTN_125_CAMPUSES)
   );
   const [campuses, setCampuses] = useState(() =>
-    readStorage('umptkin27v2_ptkin_campuses', PTKIN_59_CAMPUSES)
+    readStorage('umptkin27v3_ptkin_campuses', PTKIN_59_CAMPUSES)
   );
   const [customMajors, setCustomMajors] = useState(() =>
-    readStorage('umptkin27v2_custom_majors', [])
+    readStorage('umptkin27v3_custom_majors', [])
   );
   const [deletedMajorIds, setDeletedMajorIds] = useState(() =>
-    readStorage('umptkin27v2_deleted_majors', [])
+    readStorage('umptkin27v3_deleted_majors', [])
   );
 
-  // Announcements + Read tracking (Revisi #14)
   const [announcements, setAnnouncements] = useState(() =>
-    readStorage('umptkin27v2_announcements', INITIAL_ANNOUNCEMENTS)
+    readStorage('umptkin27v3_announcements', INITIAL_ANNOUNCEMENTS)
   );
   const [readAnnouncementIds, setReadAnnouncementIds] = useState(() =>
-    readStorage('umptkin27v2_read_ann', [])
+    readStorage('umptkin27v3_read_ann', [])
   );
-
   const [testimonials, setTestimonials] = useState(() =>
-    readStorage('umptkin27v2_testimonials', INITIAL_TESTIMONIALS)
+    readStorage('umptkin27v3_testimonials', INITIAL_TESTIMONIALS)
   );
   const [waGroups, setWaGroups] = useState(() =>
-    readStorage('umptkin27v2_wagroups', INITIAL_WA_GROUPS)
+    readStorage('umptkin27v3_wagroups', INITIAL_WA_GROUPS)
   );
   const [galleryItems, setGalleryItems] = useState(() =>
-    readStorage('umptkin27v2_gallery', INITIAL_GALLERY_ITEMS)
+    readStorage('umptkin27v3_gallery', INITIAL_GALLERY_ITEMS)
   );
 
   const [examHistory, setExamHistory] = useState(() =>
-    readStorage('umptkin27v2_history', INITIAL_EXAM_HISTORY_2027)
+    readStorage('umptkin27v3_history', [])
   );
   const [rankings, setRankings] = useState(() =>
-    readStorage('umptkin27v2_rankings', INITIAL_RANKINGS_2027)
+    readStorage('umptkin27v3_rankings', INITIAL_RANKINGS_2027)
   );
   const [students, setStudents] = useState(() =>
-    readStorage('umptkin27v2_students', INITIAL_STUDENTS_2027)
+    readStorage('umptkin27v3_students', [])
   );
   const [transactions, setTransactions] = useState(() =>
-    readStorage('umptkin27v2_transactions', INITIAL_TRANSACTIONS_2027)
+    readStorage('umptkin27v3_transactions', INITIAL_TRANSACTIONS_2027)
   );
 
-  // Per-user, per-package persistent auto-saved exam sessions map (Revisi #22)
   const [savedExamSessions, setSavedExamSessions] = useState(() =>
-    readStorage('umptkin27v2_exam_sessions', {})
+    readStorage('umptkin27v3_exam_sessions', {})
   );
   const [activeExam, setActiveExam] = useState(() =>
-    readStorage('umptkin27v2_active_exam', null)
+    readStorage('umptkin27v3_active_exam', null)
   );
+
+  const [toasts, setToasts] = useState([]);
+  const sessionSaveTimerRef = useRef(null);
+
+  const showToast = useCallback((message, type = 'success', duration = 3500) => {
+    const id = Date.now() + Math.random().toString(36).substring(2, 8);
+    setToasts((prev) => [...prev, { id, message, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, duration);
+  }, []);
+
+  const removeToast = useCallback((id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  // ==================== SUPABASE CLOUD SYNC HELPERS ====================
+  const saveConfigToCloud = useCallback(async (key, value) => {
+    try {
+      await supabase.from('platform_config').upsert({
+        key,
+        value,
+        updated_at: new Date().toISOString()
+      });
+    } catch {
+      // ignore offline error; cached locally as well
+    }
+  }, []);
+
+  const loadPublicCloudData = useCallback(async () => {
+    try {
+      const [cfgRes, rankRes, tstRes] = await Promise.all([
+        supabase.from('platform_config').select('key, value'),
+        supabase.from('rankings').select('*').order('score', { ascending: false }),
+        supabase.from('testimonials').select('*').order('created_at', { ascending: false })
+      ]);
+
+      if (Array.isArray(cfgRes.data)) {
+        const map = {};
+        cfgRes.data.forEach((row) => {
+          map[row.key] = row.value;
+        });
+
+        if (map.site_settings) {
+          setSiteSettings({
+            ...INITIAL_SITE_SETTINGS,
+            ...map.site_settings,
+            certificateConfig: {
+              ...DEFAULT_CERTIFICATE_CONFIG,
+              ...(map.site_settings?.certificateConfig || {})
+            }
+          });
+        }
+        if (Array.isArray(map.packages) && map.packages.length > 0) {
+          setPackages(map.packages);
+        }
+        if (Array.isArray(map.bimbel_packages) && map.bimbel_packages.length > 0) {
+          setBimbelPackages(map.bimbel_packages);
+        }
+        if (Array.isArray(map.wa_groups) && map.wa_groups.length > 0) {
+          setWaGroups(map.wa_groups);
+        }
+        if (Array.isArray(map.announcements) && map.announcements.length > 0) {
+          setAnnouncements(map.announcements);
+        }
+        if (Array.isArray(map.gallery_items) && map.gallery_items.length > 0) {
+          setGalleryItems(map.gallery_items);
+        }
+        if (Array.isArray(map.study_materials) && map.study_materials.length > 0) {
+          setStudyMaterials(map.study_materials);
+        }
+        if (Array.isArray(map.aptitude_questions) && map.aptitude_questions.length > 0) {
+          setAptitudeQuestions(map.aptitude_questions);
+        }
+        if (Array.isArray(map.questions) && map.questions.length > 0) {
+          setQuestions(map.questions);
+        }
+        if (Array.isArray(map.ptkin_campuses) && map.ptkin_campuses.length > 0) {
+          setCampuses(map.ptkin_campuses);
+        }
+        if (Array.isArray(map.ptn_campuses) && map.ptn_campuses.length > 0) {
+          setPtnCampuses(map.ptn_campuses);
+        }
+        if (Array.isArray(map.custom_majors)) {
+          setCustomMajors(map.custom_majors);
+        }
+        if (Array.isArray(map.deleted_major_ids)) {
+          setDeletedMajorIds(map.deleted_major_ids);
+        }
+      }
+
+      if (Array.isArray(rankRes.data) && rankRes.data.length > 0) {
+        setRankings(rankRes.data.map((r, i) => mapRankingRow(r, i)));
+      }
+
+      if (Array.isArray(tstRes.data) && tstRes.data.length > 0) {
+        setTestimonials(tstRes.data.map(mapTestimonialRow));
+      }
+    } catch {
+      // fallback to local seed if offline
+    }
+  }, []);
+
+  const loadStudentSessionData = useCallback(async (authUser) => {
+    if (!authUser) return null;
+    const { data: profRow } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', authUser.id)
+      .maybeSingle();
+
+    let mappedUser;
+    if (profRow) {
+      mappedUser = mapProfileRowToStudent(profRow);
+    } else {
+      // Fallback self-heal profile row if user signed in without profile
+      const fallbackRow = {
+        id: authUser.id,
+        email: authUser.email || '',
+        name: authUser.user_metadata?.name || authUser.email?.split('@')[0] || 'Peserta',
+        phone: authUser.user_metadata?.phone || '',
+        origin_school: 'SMA / MA Sederajat',
+        target_ptkin: 'Universitas Indonesia',
+        target_major: 'Ilmu Hukum',
+        avatar: AVATAR_HIJAB_EMERALD,
+        unlocked_packages: [],
+        registered_date: new Date().toISOString().split('T')[0]
+      };
+      await supabase.from('profiles').upsert(fallbackRow);
+      mappedUser = mapProfileRowToStudent(fallbackRow);
+    }
+
+    setCurrentUser(mappedUser);
+    setUnlockedPackages(mappedUser.unlockedPackages || []);
+    if (mappedUser.aptitudeResult) setAptitudeResult(mappedUser.aptitudeResult);
+    if (mappedUser.readAnnouncementIds?.length) {
+      setReadAnnouncementIds(mappedUser.readAnnouncementIds);
+    }
+    if (mappedUser.savedExamSessions && Object.keys(mappedUser.savedExamSessions).length > 0) {
+      setSavedExamSessions((prev) => ({ ...mappedUser.savedExamSessions, ...prev }));
+    }
+
+    const { data: myResults } = await supabase
+      .from('exam_results')
+      .select('*')
+      .eq('user_id', authUser.id)
+      .order('created_at', { ascending: false });
+
+    if (Array.isArray(myResults)) {
+      setExamHistory(myResults.map(mapResultRowToHistory));
+    }
+    return mappedUser;
+  }, []);
+
+  const loadAdminCloudData = useCallback(async () => {
+    const [profRes, resRes, rankRes] = await Promise.all([
+      supabase.from('profiles').select('*').order('created_at', { ascending: false }),
+      supabase.from('exam_results').select('*').order('created_at', { ascending: false }),
+      supabase.from('rankings').select('*').order('score', { ascending: false })
+    ]);
+
+    if (Array.isArray(profRes.data)) {
+      setStudents(profRes.data.map(mapProfileRowToStudent));
+    }
+    if (Array.isArray(resRes.data)) {
+      setExamHistory(resRes.data.map(mapResultRowToHistory));
+    }
+    if (Array.isArray(rankRes.data) && rankRes.data.length > 0) {
+      setRankings(rankRes.data.map((r, i) => mapRankingRow(r, i)));
+    }
+  }, []);
+
+  const refreshCloudData = useCallback(async () => {
+    await loadPublicCloudData();
+    const { data: sessData } = await supabase.auth.getSession();
+    const user = sessData?.session?.user;
+    if (user) {
+      if (APP_ROLE === 'admin' && user.app_metadata?.role === 'admin') {
+        await loadAdminCloudData();
+      } else if (APP_ROLE !== 'admin' && user.app_metadata?.role !== 'admin') {
+        await loadStudentSessionData(user);
+      }
+    }
+  }, [loadPublicCloudData, loadAdminCloudData, loadStudentSessionData]);
+
+  // Initial Bootstrap & Supabase Auth Session Listener
+  useEffect(() => {
+    let mounted = true;
+
+    const init = async () => {
+      await loadPublicCloudData();
+      const { data: sessData } = await supabase.auth.getSession();
+      const sessionUser = sessData?.session?.user;
+
+      if (sessionUser) {
+        const isAdminRole = sessionUser.app_metadata?.role === 'admin';
+        if (APP_ROLE === 'admin') {
+          if (isAdminRole) {
+            if (mounted) setIsAdminAuthenticated(true);
+            await loadAdminCloudData();
+          } else {
+            await supabase.auth.signOut();
+            if (mounted) setIsAdminAuthenticated(false);
+          }
+        } else {
+          if (!isAdminRole) {
+            await loadStudentSessionData(sessionUser);
+          } else {
+            await supabase.auth.signOut();
+            if (mounted) setCurrentUser(null);
+          }
+        }
+      } else {
+        if (mounted) {
+          if (APP_ROLE === 'admin') {
+            setIsAdminAuthenticated(false);
+          } else {
+            setCurrentUser(null);
+            setUnlockedPackages([]);
+          }
+        }
+      }
+
+      if (mounted) setIsAuthLoading(false);
+    };
+
+    init();
+
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return;
+      if (event === 'SIGNED_OUT' || !session?.user) {
+        if (APP_ROLE === 'admin') {
+          setIsAdminAuthenticated(false);
+        } else {
+          setCurrentUser(null);
+          setUnlockedPackages([]);
+        }
+      }
+    });
+
+    const handleFocus = () => {
+      refreshCloudData();
+    };
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      mounted = false;
+      sub?.subscription?.unsubscribe();
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [loadPublicCloudData, loadAdminCloudData, loadStudentSessionData, refreshCloudData]);
 
   // Dynamic Catalogs: 8.307 PTN Majors & 1.392 PTKIN Majors
   const ptnMajors = useMemo(() => {
@@ -162,25 +500,24 @@ export const AppProvider = ({ children }) => {
     return [...customPtkin, ...generated.filter((m) => !deletedSet.has(m.id))];
   }, [campuses, customMajors, deletedMajorIds]);
 
-  // Combined Searchable Options for Register & Profile
   const allCampusOptions = useMemo(() => {
-    const ptkinOpts = campuses.map((c) => ({
-      value: c.name,
-      label: c.name,
-      sub: `PTKIN (${c.type}) • ${c.city}, ${c.province}`
-    }));
     const ptnOpts = ptnCampuses.map((c) => ({
       value: c.name,
       label: c.name,
       sub: `PTN (${c.type}) • ${c.city}, ${c.province}`
     }));
-    return [...ptkinOpts, ...ptnOpts];
+    const ptkinOpts = campuses.map((c) => ({
+      value: c.name,
+      label: c.name,
+      sub: `PTKIN (${c.type}) • ${c.city}, ${c.province}`
+    }));
+    return [...ptnOpts, ...ptkinOpts];
   }, [campuses, ptnCampuses]);
 
   const allMajorOptions = useMemo(() => {
     const seen = new Set();
     const list = [];
-    [...MASTER_PRODI_TEMPLATES, ...MASTER_PTN_PRODI_TEMPLATES].forEach((tpl) => {
+    [...MASTER_PTN_PRODI_TEMPLATES, ...MASTER_PRODI_TEMPLATES].forEach((tpl) => {
       if (!seen.has(tpl.name)) {
         seen.add(tpl.name);
         list.push({
@@ -193,8 +530,6 @@ export const AppProvider = ({ children }) => {
     return list;
   }, []);
 
-  const [toasts, setToasts] = useState([]);
-
   useEffect(() => {
     document.title =
       APP_ROLE === 'admin'
@@ -202,84 +537,55 @@ export const AppProvider = ({ children }) => {
         : `${siteSettings.brandName || 'INFO UMPTKIN 2027'} — Platform Tryout & Bimbel PTN / PTKIN`;
   }, [siteSettings.brandName]);
 
-  // Cross-tab sync
-  useEffect(() => {
-    const handleStorageSync = (e) => {
-      if (!e.key || !e.key.startsWith('umptkin27v2_')) return;
-      setSiteSettings(readStorage('umptkin27v2_settings', INITIAL_SITE_SETTINGS));
-      setPackages(readStorage('umptkin27v2_packages', INITIAL_EXAM_PACKAGES));
-      setQuestions(readStorage('umptkin27v2_questions', TRYOUT_1_QUESTIONS));
-      setBimbelPackages(readStorage('umptkin27v2_bimbel', INITIAL_BIMBEL_PACKAGES));
-      setStudyMaterials(readStorage('umptkin27v2_materials', INITIAL_STUDY_MATERIALS));
-      setAptitudeQuestions(readStorage('umptkin27v2_aptitude_q', INITIAL_APTITUDE_QUESTIONS));
-      setPtnCampuses(readStorage('umptkin27v2_ptn_campuses', PTN_125_CAMPUSES));
-      setCampuses(readStorage('umptkin27v2_ptkin_campuses', PTKIN_59_CAMPUSES));
-      setCustomMajors(readStorage('umptkin27v2_custom_majors', []));
-      setDeletedMajorIds(readStorage('umptkin27v2_deleted_majors', []));
-      setAnnouncements(readStorage('umptkin27v2_announcements', INITIAL_ANNOUNCEMENTS));
-      setTestimonials(readStorage('umptkin27v2_testimonials', INITIAL_TESTIMONIALS));
-      setWaGroups(readStorage('umptkin27v2_wagroups', INITIAL_WA_GROUPS));
-      setGalleryItems(readStorage('umptkin27v2_gallery', INITIAL_GALLERY_ITEMS));
-      setRankings(readStorage('umptkin27v2_rankings', INITIAL_RANKINGS_2027));
-      setStudents(readStorage('umptkin27v2_students', INITIAL_STUDENTS_2027));
-      setExamHistory(readStorage('umptkin27v2_history', INITIAL_EXAM_HISTORY_2027));
-      setTransactions(readStorage('umptkin27v2_transactions', INITIAL_TRANSACTIONS_2027));
-    };
-    window.addEventListener('storage', handleStorageSync);
-    return () => window.removeEventListener('storage', handleStorageSync);
-  }, []);
+  // Safe local cache persistence
+  useEffect(() => { writeStorage('umptkin27v3_page', currentPage); }, [currentPage]);
+  useEffect(() => { writeStorage('umptkin27v3_user', currentUser); }, [currentUser]);
+  useEffect(() => { writeStorage('umptkin27v3_settings', siteSettings); }, [siteSettings]);
+  useEffect(() => { writeStorage('umptkin27v3_packages', packages); }, [packages]);
+  useEffect(() => { writeStorage('umptkin27v3_unlocked', unlockedPackages); }, [unlockedPackages]);
+  useEffect(() => { writeStorage('umptkin27v3_questions', questions); }, [questions]);
+  useEffect(() => { writeStorage('umptkin27v3_bimbel', bimbelPackages); }, [bimbelPackages]);
+  useEffect(() => { writeStorage('umptkin27v3_materials', studyMaterials); }, [studyMaterials]);
+  useEffect(() => { writeStorage('umptkin27v3_aptitude_q', aptitudeQuestions); }, [aptitudeQuestions]);
+  useEffect(() => { writeStorage('umptkin27v3_aptitude_res', aptitudeResult); }, [aptitudeResult]);
+  useEffect(() => { writeStorage('umptkin27v3_ptn_campuses', ptnCampuses); }, [ptnCampuses]);
+  useEffect(() => { writeStorage('umptkin27v3_ptkin_campuses', campuses); }, [campuses]);
+  useEffect(() => { writeStorage('umptkin27v3_custom_majors', customMajors); }, [customMajors]);
+  useEffect(() => { writeStorage('umptkin27v3_deleted_majors', deletedMajorIds); }, [deletedMajorIds]);
+  useEffect(() => { writeStorage('umptkin27v3_announcements', announcements); }, [announcements]);
+  useEffect(() => { writeStorage('umptkin27v3_read_ann', readAnnouncementIds); }, [readAnnouncementIds]);
+  useEffect(() => { writeStorage('umptkin27v3_testimonials', testimonials); }, [testimonials]);
+  useEffect(() => { writeStorage('umptkin27v3_wagroups', waGroups); }, [waGroups]);
+  useEffect(() => { writeStorage('umptkin27v3_gallery', galleryItems); }, [galleryItems]);
+  useEffect(() => { writeStorage('umptkin27v3_history', examHistory); }, [examHistory]);
+  useEffect(() => { writeStorage('umptkin27v3_rankings', rankings); }, [rankings]);
+  useEffect(() => { writeStorage('umptkin27v3_students', students); }, [students]);
+  useEffect(() => { writeStorage('umptkin27v3_transactions', transactions); }, [transactions]);
+  useEffect(() => { writeStorage('umptkin27v3_exam_sessions', savedExamSessions); }, [savedExamSessions]);
 
-  // Persist to localStorage
-  useEffect(() => { localStorage.setItem('umptkin27v2_page', currentPage); }, [currentPage]);
-  useEffect(() => {
-    if (currentUser) localStorage.setItem('umptkin27v2_user', JSON.stringify(currentUser));
-    else localStorage.removeItem('umptkin27v2_user');
-  }, [currentUser]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_settings', JSON.stringify(siteSettings)); }, [siteSettings]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_packages', JSON.stringify(packages)); }, [packages]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_unlocked', JSON.stringify(unlockedPackages)); }, [unlockedPackages]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_questions', JSON.stringify(questions)); }, [questions]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_bimbel', JSON.stringify(bimbelPackages)); }, [bimbelPackages]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_materials', JSON.stringify(studyMaterials)); }, [studyMaterials]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_aptitude_q', JSON.stringify(aptitudeQuestions)); }, [aptitudeQuestions]);
-  useEffect(() => {
-    if (aptitudeResult) localStorage.setItem('umptkin27v2_aptitude_res', JSON.stringify(aptitudeResult));
-    else localStorage.removeItem('umptkin27v2_aptitude_res');
-  }, [aptitudeResult]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_ptn_campuses', JSON.stringify(ptnCampuses)); }, [ptnCampuses]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_ptkin_campuses', JSON.stringify(campuses)); }, [campuses]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_custom_majors', JSON.stringify(customMajors)); }, [customMajors]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_deleted_majors', JSON.stringify(deletedMajorIds)); }, [deletedMajorIds]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_announcements', JSON.stringify(announcements)); }, [announcements]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_read_ann', JSON.stringify(readAnnouncementIds)); }, [readAnnouncementIds]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_testimonials', JSON.stringify(testimonials)); }, [testimonials]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_wagroups', JSON.stringify(waGroups)); }, [waGroups]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_gallery', JSON.stringify(galleryItems)); }, [galleryItems]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_history', JSON.stringify(examHistory)); }, [examHistory]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_rankings', JSON.stringify(rankings)); }, [rankings]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_students', JSON.stringify(students)); }, [students]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_transactions', JSON.stringify(transactions)); }, [transactions]);
-  useEffect(() => { localStorage.setItem('umptkin27v2_exam_sessions', JSON.stringify(savedExamSessions)); }, [savedExamSessions]);
+  // Continuous exam auto-save locally + debounced sync to Supabase profile
   useEffect(() => {
     if (activeExam) {
-      localStorage.setItem('umptkin27v2_active_exam', JSON.stringify(activeExam));
-      // Continuous per-user per-package backup so accidental exit NEVER loses answers!
+      writeStorage('umptkin27v3_active_exam', activeExam);
       const skey = `${activeExam.userId || currentUser?.id || 'GUEST'}__${activeExam.packageId}`;
-      setSavedExamSessions((prev) => ({ ...prev, [skey]: activeExam }));
+      setSavedExamSessions((prev) => {
+        const next = { ...prev, [skey]: activeExam };
+        if (currentUser?.id) {
+          clearTimeout(sessionSaveTimerRef.current);
+          sessionSaveTimerRef.current = setTimeout(() => {
+            supabase
+              .from('profiles')
+              .update({ saved_exam_sessions: next, updated_at: new Date().toISOString() })
+              .eq('id', currentUser.id)
+              .then(() => {});
+          }, 2500);
+        }
+        return next;
+      });
     } else {
-      localStorage.removeItem('umptkin27v2_active_exam');
+      writeStorage('umptkin27v3_active_exam', null);
     }
-  }, [activeExam]);
-
-  const showToast = (message, type = 'success', duration = 3500) => {
-    const id = Date.now() + Math.random().toString(36).substring(2, 8);
-    setToasts((prev) => [...prev, { id, message, type }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, duration);
-  };
-
-  const removeToast = (id) => setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, [activeExam, currentUser?.id]);
 
   const buildWhatsAppUrl = (message = '', overridePhone = '') => {
     const raw = (overridePhone || siteSettings.adminWhatsApp || '6288247854631').replace(/\D/g, '');
@@ -288,13 +594,41 @@ export const AppProvider = ({ children }) => {
     return `https://wa.me/${normalized}${message ? `?text=${encoded}` : ''}`;
   };
 
-  const navigateTo = (page, params = {}) => {
-    setCurrentPage(page);
-    setPageParams(params);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  // Navigation with History Stack for "← Kembali" button on every menu (Revisi #8)
+  const navigateTo = useCallback(
+    (page, params = {}, skipHistory = false) => {
+      if (!skipHistory && currentPage && currentPage !== page && currentPage !== 'exam') {
+        setNavHistory((prev) => [...prev.slice(-18), { page: currentPage, params: pageParams }]);
+      }
+      setCurrentPage(page);
+      setPageParams(params);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [currentPage, pageParams]
+  );
 
-  // Announcements Read Tracking (Revisi #14)
+  const goBack = useCallback(() => {
+    if (navHistory.length > 0) {
+      const last = navHistory[navHistory.length - 1];
+      setNavHistory((prev) => prev.slice(0, -1));
+      setCurrentPage(last.page);
+      setPageParams(last.params || {});
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (APP_ROLE === 'admin') {
+      setCurrentPage('admin-dashboard');
+    } else if (currentUser) {
+      setCurrentPage(currentPage === 'dashboard' ? 'landing' : 'dashboard');
+    } else {
+      setCurrentPage('landing');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [navHistory, currentUser, currentPage]);
+
+  const canGoBack = true;
+
+  // Announcements Read Tracking
   const unreadAnnouncementCount = useMemo(
     () => announcements.filter((a) => !readAnnouncementIds.includes(a.id)).length,
     [announcements, readAnnouncementIds]
@@ -302,169 +636,269 @@ export const AppProvider = ({ children }) => {
 
   const markAnnouncementRead = (id) => {
     if (!id) return;
-    setReadAnnouncementIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setReadAnnouncementIds((prev) => {
+      if (prev.includes(id)) return prev;
+      const next = [...prev, id];
+      if (currentUser?.id) {
+        supabase
+          .from('profiles')
+          .update({ read_announcement_ids: next })
+          .eq('id', currentUser.id)
+          .then(() => {});
+      }
+      return next;
+    });
   };
 
   const markAllAnnouncementsRead = () => {
-    setReadAnnouncementIds(announcements.map((a) => a.id));
+    const allIds = announcements.map((a) => a.id);
+    setReadAnnouncementIds(allIds);
+    if (currentUser?.id) {
+      supabase
+        .from('profiles')
+        .update({ read_announcement_ids: allIds })
+        .eq('id', currentUser.id)
+        .then(() => {});
+    }
   };
 
-  // Participant Auth with Real Password Verification (Revisi #20 & #21)
-  const login = (identifier, password) => {
-    const clean = (identifier || '').trim().toLowerCase();
-    const normPhone = (identifier || '').replace(/\D/g, '');
-    const found = students.find(
-      (s) =>
-        s.email.toLowerCase() === clean ||
-        (normPhone && s.phone.replace(/\D/g, '') === normPhone) ||
-        s.name.toLowerCase() === clean
-    );
-
-    if (!found) {
-      showToast('Akun belum terdaftar. Silakan klik Daftar Akun Baru terlebih dahulu.', 'error');
-      return { success: false, message: 'Email atau nomor HP belum terdaftar. Silakan Daftar Akun terlebih dahulu.' };
+  // ==================== SUPABASE AUTH: LOGIN & REGISTER (Fixes #1, #2, #3!) ====================
+  const login = async (identifier, password) => {
+    const clean = (identifier || '').trim();
+    if (!clean || !password) {
+      return { success: false, message: 'Mohon isi Email/No. WhatsApp dan Password.' };
     }
 
-    if (found.password && found.password !== password) {
-      showToast('Password yang dimasukkan tidak sesuai.', 'error');
-      return { success: false, message: 'Password salah. Pastikan sesuai dengan password saat pembuatan akun.' };
-    }
+    try {
+      const resolved = await invokePortalAuth({
+        action: 'resolve_identifier',
+        identifier: clean
+      });
 
-    const loggedUser = {
-      id: found.id,
-      name: found.name,
-      email: found.email,
-      password: found.password || password,
-      phone: found.phone,
-      originSchool: found.originSchool || 'MAN / SMA Sederajat',
-      targetPTKIN: found.targetPTKIN,
-      targetMajor: found.targetMajor,
-      studyDays: found.studyDays || 1,
-      avatar: found.avatar || AVATAR_HIJAB_EMERALD,
-      joinedDate: found.registeredDate
-    };
-    setCurrentUser(loggedUser);
-    showToast(`Assalamu’alaikum, selamat datang ${loggedUser.name}!`, 'success');
-    navigateTo('dashboard');
-    return { success: true };
+      if (!resolved.data?.success || resolved.data?.notFound) {
+        showToast('Akun belum terdaftar. Silakan klik Daftar Akun Baru terlebih dahulu.', 'error');
+        return {
+          success: false,
+          message: 'Email atau nomor WhatsApp belum terdaftar. Silakan Daftar Akun Baru terlebih dahulu.'
+        };
+      }
+
+      const targetEmail = resolved.data.email;
+      const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({
+        email: targetEmail,
+        password
+      });
+
+      if (signInErr || !signInData?.user) {
+        showToast('Password yang dimasukkan belum sesuai.', 'error');
+        return {
+          success: false,
+          message: 'Password salah. Pastikan sesuai dengan password saat pembuatan akun.'
+        };
+      }
+
+      const loadedUser = await loadStudentSessionData(signInData.user);
+      await loadPublicCloudData();
+      showToast(`Selamat datang kembali, ${loadedUser?.name || 'Peserta'}!`, 'success');
+      navigateTo('dashboard', {}, true);
+      return { success: true };
+    } catch {
+      showToast('Gagal terhubung ke server autentikasi. Periksa koneksi internet Anda.', 'error');
+      return {
+        success: false,
+        message: 'Gagal terhubung ke server. Periksa koneksi internet Anda dan coba lagi.'
+      };
+    }
   };
 
-  const register = (userData) => {
+  const register = async (userData) => {
     const cleanEmail = (userData.email || '').trim().toLowerCase();
-    const exists = students.some((s) => s.email.toLowerCase() === cleanEmail);
-    if (exists) {
-      showToast('Email ini sudah terdaftar. Silakan langsung Login.', 'error');
-      return { success: false, message: 'Email sudah terdaftar. Silakan masuk di halaman Login.' };
+    const password = userData.password || '';
+
+    if (password.length < 6) {
+      return {
+        success: false,
+        message: 'Password minimal 6 karakter (contoh: zahra123).'
+      };
     }
 
-    const newId = `USR-2027-${Date.now().toString().slice(-5)}`;
-    const newUser = {
-      id: newId,
-      name: (userData.name || '').trim(),
-      email: (userData.email || '').trim(),
-      password: userData.password,
-      phone: userData.phone || '',
-      targetPTKIN: userData.targetPTKIN || campuses[0]?.name || 'UIN Syarif Hidayatullah Jakarta',
-      targetMajor: userData.targetMajor || 'Pendidikan Agama Islam (PAI)',
-      originSchool: userData.originSchool || 'MAN / SMA Sederajat',
-      studyDays: 1,
-      avatar: userData.avatar || AVATAR_HIJAB_EMERALD,
-      joinedDate: new Date().toISOString().split('T')[0]
-    };
+    try {
+      const regRes = await invokePortalAuth({
+        action: 'register',
+        email: cleanEmail,
+        password,
+        name: (userData.name || '').trim(),
+        phone: (userData.phone || '').trim(),
+        originSchool: (userData.originSchool || 'SMA / MA Sederajat').trim(),
+        targetPTKIN: userData.targetPTKIN || 'Universitas Indonesia',
+        targetMajor: userData.targetMajor || 'Ilmu Hukum',
+        avatar: userData.avatar || AVATAR_HIJAB_EMERALD
+      });
 
-    setStudents((prev) => [
-      {
-        id: newUser.id,
-        name: newUser.name,
-        email: newUser.email,
-        password: newUser.password,
-        originSchool: newUser.originSchool,
-        targetPTKIN: newUser.targetPTKIN,
-        targetMajor: newUser.targetMajor,
-        phone: newUser.phone,
-        avatar: newUser.avatar,
-        registeredDate: newUser.joinedDate,
-        status: 'Aktif',
-        unlockedPackages: ['TO-1'],
-        totalTryout: 0,
-        avgScore: 0
-      },
-      ...prev
-    ]);
-    setCurrentUser(newUser);
-    showToast(`Akun ${newUser.name} berhasil dibuat! Selamat belajar.`, 'success');
-    navigateTo('dashboard');
-    return { success: true };
+      if (!regRes.ok || !regRes.data?.success) {
+        const msg = regRes.data?.message || 'Gagal mendaftarkan akun.';
+        showToast(msg, 'error');
+        return { success: false, message: msg };
+      }
+
+      const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password
+      });
+
+      if (signInErr || !signInData?.user) {
+        showToast('Akun berhasil dibuat! Silakan masuk melalui halaman Login.', 'success');
+        navigateTo('login', {}, true);
+        return { success: true };
+      }
+
+      const loadedUser = await loadStudentSessionData(signInData.user);
+      await loadPublicCloudData();
+      showToast(`Akun ${loadedUser?.name || userData.name} berhasil terdaftar di sistem!`, 'success');
+      navigateTo('dashboard', {}, true);
+      return { success: true };
+    } catch {
+      showToast('Gagal mendaftarkan akun. Periksa koneksi internet Anda.', 'error');
+      return {
+        success: false,
+        message: 'Gagal terhubung ke server pendaftaran. Periksa koneksi internet Anda.'
+      };
+    }
   };
 
-  const updateUserProfile = (updates) => {
+  const updateUserProfile = async (updates) => {
     if (!currentUser) return;
     const updated = { ...currentUser, ...updates };
     setCurrentUser(updated);
-    setStudents((prev) =>
-      prev.map((s) =>
-        s.id === updated.id
-          ? {
-              ...s,
-              name: updated.name,
-              email: updated.email,
-              password: updated.password || s.password,
-              phone: updated.phone,
-              originSchool: updated.originSchool,
-              targetPTKIN: updated.targetPTKIN,
-              targetMajor: updated.targetMajor,
-              avatar: updated.avatar
-            }
-          : s
-      )
-    );
-    setRankings((prev) =>
-      prev.map((r) =>
-        r.studentId === updated.id
-          ? {
-              ...r,
-              name: updated.name,
-              school: updated.originSchool,
-              ptkin: updated.targetPTKIN,
-              major: updated.targetMajor
-            }
-          : r
-      )
-    );
-    showToast('Profil Anda berhasil diperbarui!', 'success');
+
+    try {
+      if (updates.password && updates.password.length >= 6) {
+        await supabase.auth.updateUser({ password: updates.password });
+      }
+      await supabase
+        .from('profiles')
+        .update({
+          name: updated.name,
+          phone: updated.phone,
+          origin_school: updated.originSchool,
+          target_ptkin: updated.targetPTKIN,
+          target_major: updated.targetMajor,
+          avatar: updated.avatar,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', updated.id);
+
+      await supabase
+        .from('rankings')
+        .update({
+          name: updated.name,
+          school: updated.originSchool,
+          ptkin: updated.targetPTKIN,
+          major: updated.targetMajor,
+          updated_at: new Date().toISOString()
+        })
+        .eq('user_id', updated.id);
+
+      setRankings((prev) =>
+        prev.map((r) =>
+          r.studentId === updated.id
+            ? {
+                ...r,
+                name: updated.name,
+                school: updated.originSchool,
+                ptkin: updated.targetPTKIN,
+                major: updated.targetMajor
+              }
+            : r
+        )
+      );
+      showToast('Profil Anda berhasil disimpan ke cloud!', 'success');
+    } catch {
+      showToast('Profil diperbarui di perangkat.', 'info');
+    }
   };
 
-  const logout = () => {
+  const logout = async () => {
     setActiveExam(null);
     setCurrentUser(null);
+    setUnlockedPackages([]);
+    setNavHistory([]);
+    await supabase.auth.signOut().catch(() => {});
     showToast('Anda telah keluar dari akun peserta.', 'info');
-    navigateTo('landing');
+    navigateTo('landing', {}, true);
   };
 
-  // Admin Auth
-  const loginAdmin = (username, password) => {
+  // ==================== ADMIN SUPABASE AUTH ====================
+  const loginAdmin = async (username, password) => {
     const u = (username || '').trim().toLowerCase();
-    const validUser = u === 'admin' || u === 'lenny' || u === 'admin@infoumptkin.id';
-    const validPass = password === 'admin123' || password === 'admin' || password === 'umptkin2027';
-    if (validUser && validPass) {
+    const adminEmail =
+      u === 'admin' || u === 'lenny' || u === 'admin@infoumptkin.id'
+        ? 'admin@infoumptkin.id'
+        : u;
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: adminEmail,
+        password
+      });
+
+      if (error || !data?.user || data.user.app_metadata?.role !== 'admin') {
+        await supabase.auth.signOut().catch(() => {});
+        showToast('Username atau password Admin tidak sesuai!', 'error');
+        return { success: false, message: 'Username atau password Admin salah.' };
+      }
+
       setIsAdminAuthenticated(true);
-      localStorage.setItem('umptkin27v2_admin_auth', 'true');
+      await Promise.all([loadPublicCloudData(), loadAdminCloudData()]);
       setCurrentPage('admin-dashboard');
-      showToast('Selamat datang di Panel Administrator INFO UMPTKIN 2027!', 'success');
+      showToast('Selamat datang di Panel Administrator (Terhubung Cloud)!', 'success');
       return { success: true };
+    } catch {
+      showToast('Gagal terhubung ke server Admin. Periksa koneksi internet Anda.', 'error');
+      return { success: false, message: 'Gagal terhubung ke server.' };
     }
-    showToast('Kredensial admin tidak sesuai!', 'error');
-    return { success: false, message: 'Username / password salah.' };
   };
 
-  const logoutAdmin = () => {
+  const logoutAdmin = async () => {
     setIsAdminAuthenticated(false);
-    localStorage.removeItem('umptkin27v2_admin_auth');
+    setNavHistory([]);
+    await supabase.auth.signOut().catch(() => {});
     setCurrentPage('admin-dashboard');
     showToast('Anda telah keluar dari Panel Administrator.', 'info');
   };
 
-  // Exam Engine (0 - 1.000 Scale + Per-User Auto-Save Resume!)
+  // Admin 1-Click Unlock / Revoke Tryout Access per Student (Fixes #4!)
+  const adminToggleStudentPackageAccess = async (studentId, packageId) => {
+    const target = students.find((s) => s.id === studentId);
+    if (!target) return;
+    const currentList = Array.isArray(target.unlockedPackages) ? target.unlockedPackages : [];
+    const hasAccess = currentList.includes(packageId);
+    const nextList = hasAccess
+      ? currentList.filter((id) => id !== packageId)
+      : [...currentList, packageId];
+
+    setStudents((prev) =>
+      prev.map((s) => (s.id === studentId ? { ...s, unlockedPackages: nextList } : s))
+    );
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({ unlocked_packages: nextList, updated_at: new Date().toISOString() })
+      .eq('id', studentId);
+
+    if (!error) {
+      showToast(
+        hasAccess
+          ? `Akses ${packageId} untuk ${target.name} ditutup kembali.`
+          : `Akses ${packageId} untuk ${target.name} berhasil dibuka!`,
+        'success'
+      );
+    } else {
+      showToast('Gagal memperbarui akses peserta di server.', 'error');
+    }
+  };
+
+  // ==================== EXAM ENGINE (0 - 1.000 + VERIFIED UNLOCK + CLOUD RANKINGS) ====================
   const getQuestionsForPackage = (packageId) => {
     const specific = questions.filter((q) => q.packageId === packageId);
     if (specific.length > 0) return specific;
@@ -481,26 +915,46 @@ export const AppProvider = ({ children }) => {
     return null;
   };
 
-  const redeemPackageCode = (packageId, inputCode) => {
+  const redeemPackageCode = async (packageId, inputCode) => {
     const pkg = packages.find((p) => p.id === packageId);
     if (!pkg) return { success: false, message: 'Paket tidak ditemukan.' };
     if (pkg.isLocked) return { success: false, message: 'Paket masih Coming Soon (Terkunci).' };
+
     const clean = (inputCode || '').trim().toUpperCase();
-    const expected = (pkg.accessCode || 'UMPTKIN2027').trim().toUpperCase();
-    if (clean === expected || clean === 'UMPTKIN2027') {
-      if (!unlockedPackages.includes(packageId)) {
-        setUnlockedPackages((prev) => [...prev, packageId]);
+    const expected = (pkg.accessCode || 'TO1-2027').trim().toUpperCase();
+
+    if (clean && clean === expected) {
+      const nextUnlocked = unlockedPackages.includes(packageId)
+        ? unlockedPackages
+        : [...unlockedPackages, packageId];
+
+      setUnlockedPackages(nextUnlocked);
+      if (currentUser?.id) {
+        setCurrentUser((prev) => (prev ? { ...prev, unlockedPackages: nextUnlocked } : prev));
+        await supabase
+          .from('profiles')
+          .update({ unlocked_packages: nextUnlocked, updated_at: new Date().toISOString() })
+          .eq('id', currentUser.id);
       }
-      showToast(`Kode akses valid! "${pkg.name}" siap dikerjakan.`, 'success');
+
+      showToast(`Kode akses valid! "${pkg.name}" berhasil dibuka dan siap dikerjakan.`, 'success');
       return { success: true };
     }
-    showToast('Kode akses tidak sesuai. Silakan hubungi WhatsApp Admin.', 'error');
+
+    showToast('Kode akses tidak sesuai. Silakan konfirmasi bukti syarat/bayar ke WA Admin.', 'error');
     return { success: false, message: 'Kode akses salah.' };
   };
 
-  const unlockPackageDirect = (packageId) => {
+  const unlockPackageDirect = async (packageId) => {
     if (!unlockedPackages.includes(packageId)) {
-      setUnlockedPackages((prev) => [...prev, packageId]);
+      const next = [...unlockedPackages, packageId];
+      setUnlockedPackages(next);
+      if (currentUser?.id) {
+        await supabase
+          .from('profiles')
+          .update({ unlocked_packages: next, updated_at: new Date().toISOString() })
+          .eq('id', currentUser.id);
+      }
     }
   };
 
@@ -512,16 +966,23 @@ export const AppProvider = ({ children }) => {
       return;
     }
 
+    // Revisi #4: Enforce verification! Student cannot bypass if package is not unlocked for their account
+    const isUnlocked = pkg.allowDirectDemo || unlockedPackages.includes(pkg.id);
+    if (!isUnlocked) {
+      showToast(
+        'Silakan kirim bukti syarat Gratis atau pembayaran ke WA Admin terlebih dahulu untuk membuka Kode Akses ujian.',
+        'error'
+      );
+      return;
+    }
+
     const uid = currentUser?.id || 'GUEST';
     const existingSaved = !forceRestart ? getSavedExamForPackage(packageId) : null;
     if (existingSaved) {
       setActiveExam(existingSaved);
       navigateTo('exam');
       const ansCount = Object.keys(existingSaved.answers || {}).length;
-      showToast(
-        `Melanjutkan ujian tersimpan otomatis (${ansCount} jawaban Anda aman!).`,
-        'info'
-      );
+      showToast(`Melanjutkan ujian tersimpan otomatis (${ansCount} jawaban Anda aman!).`, 'info');
       return;
     }
 
@@ -546,7 +1007,6 @@ export const AppProvider = ({ children }) => {
       startTime: new Date().toISOString()
     };
 
-    unlockPackageDirect(pkg.id);
     setActiveExam(newSession);
     navigateTo('exam');
     showToast(`Selamat mengerjakan ${pkg.name}! Jawaban tersimpan otomatis.`, 'info');
@@ -556,11 +1016,19 @@ export const AppProvider = ({ children }) => {
     if (activeExam) {
       const uid = activeExam.userId || currentUser?.id || 'GUEST';
       const skey = `${uid}__${activeExam.packageId}`;
-      setSavedExamSessions((prev) => ({ ...prev, [skey]: activeExam }));
+      const nextSessions = { ...savedExamSessions, [skey]: activeExam };
+      setSavedExamSessions(nextSessions);
+      if (currentUser?.id) {
+        supabase
+          .from('profiles')
+          .update({ saved_exam_sessions: nextSessions, updated_at: new Date().toISOString() })
+          .eq('id', currentUser.id)
+          .then(() => {});
+      }
     }
     setActiveExam(null);
     navigateTo('paket-tryout');
-    showToast('Jawaban & sisa waktu Anda telah disimpan otomatis. Bisa dilanjutkan kapan saja!', 'info');
+    showToast('Jawaban & sisa waktu disimpan otomatis. Bisa dilanjutkan kapan saja!', 'info');
   };
 
   const setExamAnswer = (questionId, key) => {
@@ -603,8 +1071,7 @@ export const AppProvider = ({ children }) => {
     setActiveExam((prev) => (prev ? { ...prev, timeRemaining: remaining } : null));
   };
 
-  // Finish Exam -> 0 - 1.000 Score Scale (Revisi #2 & #18)
-  const finishExam = () => {
+  const finishExam = async () => {
     if (!activeExam) return;
     const pkg = packages.find((p) => p.id === activeExam.packageId) || packages[0];
     const pkgQuestions = getQuestionsForPackage(pkg.id);
@@ -638,7 +1105,6 @@ export const AppProvider = ({ children }) => {
       s.score = s.total > 0 ? Math.round((s.correct / s.total) * 1000) : 0;
     });
 
-    // Skala 0 - 1.000
     const totalScore =
       totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 1000) : 0;
     const rawPass = Number(pkg?.passingScore ?? 700);
@@ -658,14 +1124,14 @@ export const AppProvider = ({ children }) => {
     const resultId = `HIST-${Date.now().toString().slice(-6)}`;
     const studentId = currentUser?.id || 'USR-GUEST';
     const studentName = currentUser?.name || 'Peserta INFO UMPTKIN';
-    const studentSchool = currentUser?.originSchool || 'MAN / SMA Sederajat';
-    const targetPTKIN = currentUser?.targetPTKIN || 'UIN Syarif Hidayatullah Jakarta';
-    const targetMajor = currentUser?.targetMajor || 'Pendidikan Agama Islam (PAI)';
+    const studentSchool = currentUser?.originSchool || 'SMA / MA Sederajat';
+    const targetPTKIN = currentUser?.targetPTKIN || 'Universitas Indonesia';
+    const targetMajor = currentUser?.targetMajor || 'Ilmu Hukum';
 
     const hashSeed = `${studentId}-${studentName}-${pkg.id}-${totalScore}-${resultId}`;
     let hashNum = 0;
     for (let i = 0; i < hashSeed.length; i++) {
-      hashNum = (hashNum * 31 + hashSeed.charCodeAt(i)) % 9000 + 1000;
+      hashNum = ((hashNum * 31 + hashSeed.charCodeAt(i)) % 9000) + 1000;
     }
     const certificateSerial = `CERT-UMPTKIN27-${pkg.id.replace('-', '')}-${hashNum}`;
 
@@ -692,16 +1158,26 @@ export const AppProvider = ({ children }) => {
       answers: { ...activeExam.answers }
     };
 
-    setExamHistory((prev) => [newResult, ...prev]);
+    const nextHistory = [newResult, ...examHistory];
+    setExamHistory(nextHistory);
 
-    // Update rankings strictly by studentId (fixes Revisi #16!)
+    // Clear saved exam session
+    const skey = `${studentId}__${pkg.id}`;
+    const nextSessions = { ...savedExamSessions };
+    delete nextSessions[skey];
+    setSavedExamSessions(nextSessions);
+    setActiveExam(null);
+
+    // Immediately update local Rankings AND persist to Supabase public.exam_results & public.rankings (Fixes #5!)
+    const todayDate = new Date().toISOString().split('T')[0];
     setRankings((prev) => {
-      const others = prev.filter(
-        (r) => !(r.packageId === pkg.id && r.studentId === studentId)
-      );
-      const nextList = [
+      const existingBest = prev.find((r) => r.packageId === pkg.id && r.studentId === studentId);
+      const bestScore = existingBest ? Math.max(existingBest.score, totalScore) : totalScore;
+      const others = prev.filter((r) => !(r.packageId === pkg.id && r.studentId === studentId));
+      const merged = [
         ...others,
         {
+          id: `${pkg.id}__${studentId}`,
           rank: 1,
           studentId,
           name: studentName,
@@ -709,45 +1185,79 @@ export const AppProvider = ({ children }) => {
           ptkin: targetPTKIN,
           major: targetMajor,
           packageId: pkg.id,
-          score: totalScore,
-          date: new Date().toISOString().split('T')[0]
+          score: bestScore,
+          date: todayDate
         }
       ];
-      const byPkg = {};
-      nextList.forEach((item) => {
-        const pid = item.packageId || 'TO-1';
-        if (!byPkg[pid]) byPkg[pid] = [];
-        byPkg[pid].push(item);
-      });
-      const flattened = [];
-      Object.keys(byPkg).forEach((pid) => {
-        byPkg[pid].sort((a, b) => b.score - a.score);
-        byPkg[pid].forEach((it, idx) => flattened.push({ ...it, rank: idx + 1 }));
-      });
-      return flattened;
+      merged.sort((a, b) => b.score - a.score);
+      return merged.map((r, i) => ({ ...r, rank: i + 1 }));
     });
 
-    if (currentUser) {
-      setStudents((prev) =>
-        prev.map((s) => {
-          if (s.id === currentUser.id) {
-            const nt = (s.totalTryout || 0) + 1;
-            const na = Math.round(((s.avgScore || 0) * (s.totalTryout || 0) + totalScore) / nt);
-            return { ...s, totalTryout: nt, avgScore: na };
-          }
-          return s;
-        })
+    if (currentUser?.id) {
+      const myAttemptsCount = nextHistory.filter((h) => h.studentId === currentUser.id).length;
+      const myAvgScore = Math.round(
+        nextHistory
+          .filter((h) => h.studentId === currentUser.id)
+          .reduce((acc, cur) => acc + Number(cur.score || 0), 0) / Math.max(1, myAttemptsCount)
       );
-    }
 
-    // Clear saved exam session for this completed attempt
-    const skey = `${studentId}__${pkg.id}`;
-    setSavedExamSessions((prev) => {
-      const next = { ...prev };
-      delete next[skey];
-      return next;
-    });
-    setActiveExam(null);
+      // Find best score for this package so re-takes keep highest score in Ranking Nasional
+      const bestPkgScore = Math.max(
+        totalScore,
+        ...nextHistory
+          .filter((h) => h.studentId === currentUser.id && h.packageId === pkg.id)
+          .map((h) => Number(h.score || 0))
+      );
+
+      Promise.all([
+        supabase.from('exam_results').insert({
+          id: resultId,
+          user_id: currentUser.id,
+          student_name: studentName,
+          student_school: studentSchool,
+          target_ptkin: targetPTKIN,
+          target_major: targetMajor,
+          package_id: pkg.id,
+          package_name: pkg.name.toUpperCase(),
+          completed_at: nowStr,
+          total_questions: totalQuestions,
+          correct_count: correctCount,
+          incorrect_count: incorrectCount,
+          empty_count: emptyCount,
+          score: totalScore,
+          passing_score: passingScore,
+          is_passed: isPassed,
+          accuracy,
+          certificate_serial: certificateSerial,
+          subtest_scores: subtestScores,
+          answers: newResult.answers
+        }),
+        supabase.from('rankings').upsert({
+          id: `${pkg.id}__${currentUser.id}`,
+          user_id: currentUser.id,
+          student_id: currentUser.id,
+          name: studentName,
+          school: studentSchool,
+          ptkin: targetPTKIN,
+          major: targetMajor,
+          package_id: pkg.id,
+          score: bestPkgScore,
+          exam_date: todayDate,
+          updated_at: new Date().toISOString()
+        }),
+        supabase
+          .from('profiles')
+          .update({
+            total_tryout: myAttemptsCount,
+            avg_score: myAvgScore,
+            saved_exam_sessions: nextSessions,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', currentUser.id)
+      ])
+        .then(() => loadPublicCloudData())
+        .catch(() => {});
+    }
 
     if (isPassed) {
       try {
@@ -755,54 +1265,108 @@ export const AppProvider = ({ children }) => {
       } catch {}
     }
 
-    showToast(`Ujian selesai! Nilai Anda: ${totalScore} / 1.000.`, 'success');
+    showToast(`Ujian selesai! Nilai Anda: ${totalScore} / 1.000 & tercatat di Ranking Nasional.`, 'success');
     navigateTo('hasil-analisis', { resultId, packageId: pkg.id });
   };
 
-  // Aptitude Test Submission (Revisi #5)
-  const submitAptitudeTest = (answers) => {
-    const computed = computeTop5Recommendations(answers, aptitudeQuestions);
+  // Aptitude Test Submission (Revisi #6: Supports profileMeta with Campus Track, Subject Strengths & Work Style)
+  const submitAptitudeTest = (answers, profileMeta = {}) => {
+    const computed = computeTop5Recommendations(answers, aptitudeQuestions, profileMeta);
     const payload = {
       completedAt: new Date().toLocaleString('id-ID'),
       answers,
+      profileMeta: computed.profileMeta,
       recommendations: computed.top5,
       dimensionBreakdown: computed.dimensionBreakdown
     };
     setAptitudeResult(payload);
-    showToast('Analisis Tes Bakat & Minat selesai! Berikut 5 rekomendasi jurusan real Anda.', 'success');
+    if (currentUser?.id) {
+      supabase
+        .from('profiles')
+        .update({ aptitude_result: payload, updated_at: new Date().toISOString() })
+        .eq('id', currentUser.id)
+        .then(() => {});
+    }
+    showToast('Analisis Tes Bakat & Minat selesai! Berikut rekomendasi jurusan paling akurat untukmu.', 'success');
     return payload;
   };
 
-  // Participant Testimonials with Self-Edit (Revisi #17)
-  const submitTestimonial = (data) => {
+  // Participant Testimonials (Cloud-synced!)
+  const submitTestimonial = async (data) => {
+    const newId = `TST-${Date.now().toString().slice(-5)}`;
     const item = {
-      id: `TST-${Date.now().toString().slice(-5)}`,
+      id: newId,
+      userId: currentUser?.id || null,
       authorId: currentUser?.id || 'GUEST',
-      name: data.name || currentUser?.name || 'Peserta UMPTKIN',
-      school: data.school || currentUser?.originSchool || 'MAN / SMA',
+      name: data.name || currentUser?.name || 'Peserta',
+      school: data.school || currentUser?.originSchool || 'SMA / MA',
       acceptedAt:
         data.acceptedAt ||
-        `Target: ${currentUser?.targetPTKIN || 'PTKIN'} — ${currentUser?.targetMajor || ''}`,
+        `Target: ${currentUser?.targetPTKIN || 'PTN/PTKIN'} — ${currentUser?.targetMajor || ''}`,
       year: 'Pejuang 2027',
       rating: Number(data.rating) || 5,
       quote: data.quote,
       approved: true
     };
     setTestimonials((prev) => [item, ...prev]);
+
+    if (currentUser?.id) {
+      await supabase.from('testimonials').insert({
+        id: newId,
+        user_id: currentUser.id,
+        author_id: currentUser.id,
+        name: item.name,
+        school: item.school,
+        accepted_at: item.acceptedAt,
+        year_label: item.year,
+        rating: item.rating,
+        quote: item.quote,
+        approved: true
+      });
+    }
     showToast('Testimoni Anda berhasil dipublikasikan! Anda dapat mengeditnya kapan saja.', 'success');
   };
 
-  const updateOwnTestimonial = (id, updates) => {
-    setTestimonials((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, ...updates } : t))
-    );
+  const updateOwnTestimonial = async (id, updates) => {
+    setTestimonials((prev) => prev.map((t) => (t.id === id ? { ...t, ...updates } : t)));
+    if (currentUser?.id) {
+      await supabase
+        .from('testimonials')
+        .update({
+          quote: updates.quote,
+          school: updates.school,
+          rating: updates.rating
+        })
+        .eq('id', id);
+    }
     showToast('Testimoni Anda berhasil diperbarui!', 'success');
   };
 
-  // ==================== ADMIN MANAGEMENT ACTIONS ====================
+  // ==================== ADMIN MANAGEMENT ACTIONS (ALL CLOUD-SYNCED!) ====================
   const updateSiteSettings = (partial) => {
-    setSiteSettings((prev) => ({ ...prev, ...partial }));
-    showToast('Pengaturan website berhasil disimpan!', 'success');
+    setSiteSettings((prev) => {
+      const next = {
+        ...prev,
+        ...partial,
+        certificateConfig: {
+          ...DEFAULT_CERTIFICATE_CONFIG,
+          ...(prev.certificateConfig || {}),
+          ...(partial.certificateConfig || {})
+        }
+      };
+      saveConfigToCloud('site_settings', next);
+      return next;
+    });
+    showToast('Pengaturan website & desain berhasil disimpan ke Cloud!', 'success');
+  };
+
+  const syncPackages = (updater, toastMsg, toastType = 'success') => {
+    setPackages((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      saveConfigToCloud('packages', next);
+      return next;
+    });
+    if (toastMsg) showToast(toastMsg, toastType);
   };
 
   const adminAddPackage = (pkgData) => {
@@ -826,13 +1390,13 @@ export const AppProvider = ({ children }) => {
       requirementPosterUrl: pkgData.requirementPosterUrl || '',
       freeWaMessage:
         pkgData.freeWaMessage ||
-        `Assalamu’alaikum Kak, saya ingin daftar *${pkgData.name} jalur GRATIS (Bersyarat)*.`,
+        `Halo Kak, saya ingin daftar *${pkgData.name} jalur GRATIS (Bersyarat)*.`,
       hasPaidOption: pkgData.hasPaidOption !== false,
       paidPrice: Number(pkgData.paidPrice ?? 10000),
       paidLabel: pkgData.paidLabel || 'Jalur Cepat Berbayar (Tanpa Syarat)',
       paidWaMessage:
         pkgData.paidWaMessage ||
-        `Assalamu’alaikum Kak, saya ingin daftar *${pkgData.name} jalur BERBAYAR*.`,
+        `Halo Kak, saya ingin daftar *${pkgData.name} jalur BERBAYAR*.`,
       accessCode: pkgData.accessCode || `${newId.replace('-', '')}-2027`,
       allowDirectDemo: Boolean(pkgData.allowDirectDemo),
       discussionPublished: Boolean(pkgData.discussionPublished),
@@ -846,52 +1410,55 @@ export const AppProvider = ({ children }) => {
       ],
       scheduleText: pkgData.scheduleText || '2027'
     };
-    setPackages((prev) => [...prev, newPkg]);
-    showToast(`Paket "${newPkg.name}" berhasil ditambahkan!`, 'success');
+    syncPackages((prev) => [...prev, newPkg], `Paket "${newPkg.name}" berhasil ditambahkan!`);
   };
 
   const adminUpdatePackage = (updatedPkg) => {
-    setPackages((prev) =>
-      prev.map((p) => (p.id === updatedPkg.id ? { ...p, ...updatedPkg } : p))
+    syncPackages(
+      (prev) => prev.map((p) => (p.id === updatedPkg.id ? { ...p, ...updatedPkg } : p)),
+      `Paket "${updatedPkg.name}" berhasil diperbarui!`
     );
-    showToast(`Paket "${updatedPkg.name}" berhasil diperbarui!`, 'success');
   };
 
   const adminDeletePackage = (id) => {
-    setPackages((prev) => prev.filter((p) => p.id !== id));
-    showToast(`Paket ${id} dihapus.`, 'info');
+    syncPackages((prev) => prev.filter((p) => p.id !== id), `Paket ${id} dihapus.`, 'info');
   };
 
   const adminTogglePackageLock = (id) => {
-    setPackages((prev) =>
-      prev.map((p) => {
-        if (p.id !== id) return p;
-        const nextLocked = !p.isLocked;
-        return {
-          ...p,
-          isLocked: nextLocked,
-          badge: nextLocked ? 'Coming Soon' : 'Tersedia Sekarang'
-        };
-      })
+    syncPackages(
+      (prev) =>
+        prev.map((p) => {
+          if (p.id !== id) return p;
+          const nextLocked = !p.isLocked;
+          return {
+            ...p,
+            isLocked: nextLocked,
+            badge: nextLocked ? 'Coming Soon' : 'Tersedia Sekarang'
+          };
+        }),
+      'Status Kunci / Coming Soon paket berhasil diubah!'
     );
-    showToast('Status Kunci / Coming Soon paket berhasil diubah!', 'success');
   };
 
   const adminToggleDiscussion = (id) => {
-    setPackages((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, discussionPublished: !p.discussionPublished } : p))
+    syncPackages(
+      (prev) =>
+        prev.map((p) =>
+          p.id === id ? { ...p, discussionPublished: !p.discussionPublished } : p
+        ),
+      'Status publikasi Pembahasan berhasil diperbarui!'
     );
-    showToast('Status publikasi Pembahasan berhasil diperbarui!', 'success');
   };
 
   const adminToggleRanking = (id) => {
-    setPackages((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, rankingPublished: !p.rankingPublished } : p))
+    syncPackages(
+      (prev) =>
+        prev.map((p) => (p.id === id ? { ...p, rankingPublished: !p.rankingPublished } : p)),
+      'Status tampilan Ranking Nasional berhasil diperbarui!'
     );
-    showToast('Status tampilan Ranking Nasional berhasil diperbarui!', 'success');
   };
 
-  // Questions CRUD (Now supports Image & Audio for Question AND Explanation! Revisi Admin #1)
+  // Questions CRUD
   const adminAddQuestion = (qData) => {
     const newId = `Q-${(qData.packageId || 'TO1').replace('-', '')}-${Date.now().toString().slice(-4)}`;
     const newQ = {
@@ -910,21 +1477,33 @@ export const AppProvider = ({ children }) => {
       explanationAudio: qData.explanationAudio || '',
       createdAt: new Date().toISOString().split('T')[0]
     };
-    setQuestions((prev) => [...prev, newQ]);
+    setQuestions((prev) => {
+      const next = [...prev, newQ];
+      saveConfigToCloud('questions', next);
+      return next;
+    });
     showToast(`Soal baru berhasil ditambahkan ke ${newQ.packageId}!`, 'success');
   };
 
   const adminUpdateQuestion = (updatedQ) => {
-    setQuestions((prev) => prev.map((q) => (q.id === updatedQ.id ? updatedQ : q)));
+    setQuestions((prev) => {
+      const next = prev.map((q) => (q.id === updatedQ.id ? updatedQ : q));
+      saveConfigToCloud('questions', next);
+      return next;
+    });
     showToast(`Soal ${updatedQ.id} berhasil diperbarui!`, 'success');
   };
 
   const adminDeleteQuestion = (id) => {
-    setQuestions((prev) => prev.filter((q) => q.id !== id));
+    setQuestions((prev) => {
+      const next = prev.filter((q) => q.id !== id);
+      saveConfigToCloud('questions', next);
+      return next;
+    });
     showToast(`Soal ${id} dihapus dari Bank Soal.`, 'info');
   };
 
-  // Bimbel CRUD (Supports requirementPosterUrl!)
+  // Bimbel CRUD
   const adminAddBimbel = (item) => {
     const nextIdx = bimbelPackages.length + 1;
     const newItem = {
@@ -949,24 +1528,42 @@ export const AppProvider = ({ children }) => {
       requirementPosterUrl: item.requirementPosterUrl || '',
       waMessage:
         item.waMessage ||
-        `Assalamu’alaikum Kak, saya ingin mendaftar *${item.title} (${item.dateLabel || ''})*.`
+        `Halo Kak, saya ingin mendaftar *${item.title} (${item.dateLabel || ''})*.`
     };
-    setBimbelPackages((prev) => [...prev, newItem]);
+    setBimbelPackages((prev) => {
+      const next = [...prev, newItem];
+      saveConfigToCloud('bimbel_packages', next);
+      return next;
+    });
     showToast(`Jadwal "${newItem.title}" berhasil ditambahkan!`, 'success');
   };
 
   const adminUpdateBimbel = (updated) => {
-    setBimbelPackages((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
+    setBimbelPackages((prev) => {
+      const next = prev.map((b) => (b.id === updated.id ? updated : b));
+      saveConfigToCloud('bimbel_packages', next);
+      return next;
+    });
     showToast(`Jadwal Bimbel "${updated.title}" diperbarui!`, 'success');
   };
 
   const adminDeleteBimbel = (id) => {
-    setBimbelPackages((prev) => prev.filter((b) => b.id !== id));
+    setBimbelPackages((prev) => {
+      const next = prev.filter((b) => b.id !== id);
+      saveConfigToCloud('bimbel_packages', next);
+      return next;
+    });
     showToast('Jadwal Bimbel berhasil dihapus.', 'info');
   };
 
   // Study Materials CRUD
   const adminAddMaterial = (mat) => {
+    const kp =
+      typeof mat.keyPoints === 'string'
+        ? mat.keyPoints.split('\n').map((s) => s.trim()).filter(Boolean)
+        : Array.isArray(mat.keyPoints)
+        ? mat.keyPoints
+        : [];
     const newMat = {
       id: `MAT-${Date.now().toString().slice(-5)}`,
       track: mat.track || 'UMPTKIN',
@@ -974,20 +1571,42 @@ export const AppProvider = ({ children }) => {
       subtestName: mat.subtestName,
       order: Number(mat.order || studyMaterials.length + 1),
       summary: mat.summary || '',
+      keyPoints: kp,
+      exampleQuestion: mat.exampleQuestion || '',
       pdfUrl: mat.pdfUrl || '',
       pages: Array.isArray(mat.pages) ? mat.pages : []
     };
-    setStudyMaterials((prev) => [...prev, newMat]);
+    setStudyMaterials((prev) => {
+      const next = [...prev, newMat];
+      saveConfigToCloud('study_materials', next);
+      return next;
+    });
     showToast(`Rangkuman materi "${newMat.subtestName}" ditambahkan!`, 'success');
   };
 
   const adminUpdateMaterial = (updated) => {
-    setStudyMaterials((prev) => prev.map((m) => (m.id === updated.id ? { ...m, ...updated } : m)));
+    const kp =
+      typeof updated.keyPoints === 'string'
+        ? updated.keyPoints.split('\n').map((s) => s.trim()).filter(Boolean)
+        : Array.isArray(updated.keyPoints)
+        ? updated.keyPoints
+        : [];
+    setStudyMaterials((prev) => {
+      const next = prev.map((m) =>
+        m.id === updated.id ? { ...m, ...updated, keyPoints: kp } : m
+      );
+      saveConfigToCloud('study_materials', next);
+      return next;
+    });
     showToast(`Materi "${updated.subtestName}" diperbarui!`, 'success');
   };
 
   const adminDeleteMaterial = (id) => {
-    setStudyMaterials((prev) => prev.filter((m) => m.id !== id));
+    setStudyMaterials((prev) => {
+      const next = prev.filter((m) => m.id !== id);
+      saveConfigToCloud('study_materials', next);
+      return next;
+    });
     showToast('Materi dihapus.', 'info');
   };
 
@@ -996,24 +1615,36 @@ export const AppProvider = ({ children }) => {
     const newQ = {
       id: `APT-${Date.now().toString().slice(-4)}`,
       question: q.question,
-      dimension: q.dimension || 'Pendidikan',
+      dimension: q.dimension || 'Pendidikan & Keguruan',
       weight: Number(q.weight || 10)
     };
-    setAptitudeQuestions((prev) => [...prev, newQ]);
+    setAptitudeQuestions((prev) => {
+      const next = [...prev, newQ];
+      saveConfigToCloud('aptitude_questions', next);
+      return next;
+    });
     showToast('Pertanyaan Tes Bakat & Minat ditambahkan!', 'success');
   };
 
   const adminUpdateAptitudeQ = (updated) => {
-    setAptitudeQuestions((prev) => prev.map((q) => (q.id === updated.id ? updated : q)));
+    setAptitudeQuestions((prev) => {
+      const next = prev.map((q) => (q.id === updated.id ? updated : q));
+      saveConfigToCloud('aptitude_questions', next);
+      return next;
+    });
     showToast('Pertanyaan Tes Bakat & Minat diperbarui!', 'success');
   };
 
   const adminDeleteAptitudeQ = (id) => {
-    setAptitudeQuestions((prev) => prev.filter((q) => q.id !== id));
+    setAptitudeQuestions((prev) => {
+      const next = prev.filter((q) => q.id !== id);
+      saveConfigToCloud('aptitude_questions', next);
+      return next;
+    });
     showToast('Pertanyaan Tes Bakat & Minat dihapus.', 'info');
   };
 
-  // Campuses & Majors CRUD (PTN & PTKIN)
+  // Campuses & Majors CRUD
   const adminAddCampus = (c) => {
     const isPtn = c.group === 'PTN';
     const newC = {
@@ -1028,23 +1659,53 @@ export const AppProvider = ({ children }) => {
       website: c.website || '',
       group: isPtn ? 'PTN' : 'PTKIN'
     };
-    if (isPtn) setPtnCampuses((prev) => [newC, ...prev]);
-    else setCampuses((prev) => [newC, ...prev]);
+    if (isPtn) {
+      setPtnCampuses((prev) => {
+        const next = [newC, ...prev];
+        saveConfigToCloud('ptn_campuses', next);
+        return next;
+      });
+    } else {
+      setCampuses((prev) => {
+        const next = [newC, ...prev];
+        saveConfigToCloud('ptkin_campuses', next);
+        return next;
+      });
+    }
     showToast(`Kampus "${newC.name}" ditambahkan!`, 'success');
   };
 
   const adminUpdateCampus = (updated) => {
     if (updated.group === 'PTN') {
-      setPtnCampuses((prev) => prev.map((c) => (c.code === updated.code ? updated : c)));
+      setPtnCampuses((prev) => {
+        const next = prev.map((c) => (c.code === updated.code ? updated : c));
+        saveConfigToCloud('ptn_campuses', next);
+        return next;
+      });
     } else {
-      setCampuses((prev) => prev.map((c) => (c.code === updated.code ? updated : c)));
+      setCampuses((prev) => {
+        const next = prev.map((c) => (c.code === updated.code ? updated : c));
+        saveConfigToCloud('ptkin_campuses', next);
+        return next;
+      });
     }
     showToast(`Data kampus "${updated.name}" diperbarui!`, 'success');
   };
 
   const adminDeleteCampus = (code, group = 'PTKIN') => {
-    if (group === 'PTN') setPtnCampuses((prev) => prev.filter((c) => c.code !== code));
-    else setCampuses((prev) => prev.filter((c) => c.code !== code));
+    if (group === 'PTN') {
+      setPtnCampuses((prev) => {
+        const next = prev.filter((c) => c.code !== code);
+        saveConfigToCloud('ptn_campuses', next);
+        return next;
+      });
+    } else {
+      setCampuses((prev) => {
+        const next = prev.filter((c) => c.code !== code);
+        saveConfigToCloud('ptkin_campuses', next);
+        return next;
+      });
+    }
     showToast('Kampus dihapus.', 'info');
   };
 
@@ -1063,16 +1724,24 @@ export const AppProvider = ({ children }) => {
       quota: Number(m.quota || 60),
       group: m.group || 'PTKIN'
     };
-    setCustomMajors((prev) => [newM, ...prev.filter((x) => x.id !== newM.id)]);
+    setCustomMajors((prev) => {
+      const next = [newM, ...prev.filter((x) => x.id !== newM.id)];
+      saveConfigToCloud('custom_majors', next);
+      return next;
+    });
     showToast(`Jurusan "${newM.name}" berhasil disimpan!`, 'success');
   };
 
   const adminDeleteMajor = (id) => {
-    setDeletedMajorIds((prev) => [...new Set([...prev, id])]);
+    setDeletedMajorIds((prev) => {
+      const next = [...new Set([...prev, id])];
+      saveConfigToCloud('deleted_major_ids', next);
+      return next;
+    });
     showToast('Program studi dihapus dari daftar.', 'info');
   };
 
-  // Announcements, Testimonials, WA Groups, & Galeri Bimbel CRUD
+  // Announcements, Testimonials, WA Groups (with custom posterUrl!), & Galeri Bimbel CRUD
   const adminAddAnnouncement = (a) => {
     const item = {
       id: `ANN-${Date.now().toString().slice(-4)}`,
@@ -1087,46 +1756,82 @@ export const AppProvider = ({ children }) => {
       category: a.category || 'Pengumuman',
       content: a.content || ''
     };
-    setAnnouncements((prev) => [item, ...prev]);
+    setAnnouncements((prev) => {
+      const next = [item, ...prev];
+      saveConfigToCloud('announcements', next);
+      return next;
+    });
     showToast('Pengumuman baru dipublikasikan!', 'success');
   };
 
   const adminUpdateAnnouncement = (updated) => {
-    setAnnouncements((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+    setAnnouncements((prev) => {
+      const next = prev.map((a) => (a.id === updated.id ? updated : a));
+      saveConfigToCloud('announcements', next);
+      return next;
+    });
     showToast('Pengumuman diperbarui!', 'success');
   };
 
   const adminDeleteAnnouncement = (id) => {
-    setAnnouncements((prev) => prev.filter((a) => a.id !== id));
+    setAnnouncements((prev) => {
+      const next = prev.filter((a) => a.id !== id);
+      saveConfigToCloud('announcements', next);
+      return next;
+    });
     showToast('Pengumuman dihapus.', 'info');
   };
 
-  const adminAddTestimonial = (t) => {
+  const adminAddTestimonial = async (t) => {
+    const newId = `TST-${Date.now().toString().slice(-4)}`;
     const item = {
-      id: `TST-${Date.now().toString().slice(-4)}`,
+      id: newId,
       authorId: 'ADMIN',
       name: t.name,
       school: t.school || '',
       acceptedAt: t.acceptedAt || '',
-      year: t.year || 'Alumni Lolos PTKIN',
+      year: t.year || 'Alumni Lolos',
       rating: Number(t.rating || 5),
       quote: t.quote,
       approved: t.approved !== false
     };
     setTestimonials((prev) => [item, ...prev]);
+    await supabase.from('testimonials').insert({
+      id: newId,
+      author_id: 'ADMIN',
+      name: item.name,
+      school: item.school,
+      accepted_at: item.acceptedAt,
+      year_label: item.year,
+      rating: item.rating,
+      quote: item.quote,
+      approved: item.approved
+    });
     showToast('Testimoni ditambahkan!', 'success');
   };
 
-  const adminUpdateTestimonial = (updated) => {
+  const adminUpdateTestimonial = async (updated) => {
     setTestimonials((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+    await supabase
+      .from('testimonials')
+      .update({
+        name: updated.name,
+        school: updated.school,
+        accepted_at: updated.acceptedAt,
+        rating: Number(updated.rating || 5),
+        quote: updated.quote
+      })
+      .eq('id', updated.id);
     showToast('Testimoni diperbarui!', 'success');
   };
 
-  const adminDeleteTestimonial = (id) => {
+  const adminDeleteTestimonial = async (id) => {
     setTestimonials((prev) => prev.filter((t) => t.id !== id));
+    await supabase.from('testimonials').delete().eq('id', id);
     showToast('Testimoni dihapus.', 'info');
   };
 
+  // Revisi #9: WA Groups support custom posterUrl uploaded by Admin!
   const adminAddWaGroup = (g) => {
     const item = {
       id: `WAG-${Date.now().toString().slice(-4)}`,
@@ -1136,69 +1841,102 @@ export const AppProvider = ({ children }) => {
       description: g.description || '',
       joinMode: g.joinMode || 'wa_admin',
       directGroupUrl: g.directGroupUrl || 'https://chat.whatsapp.com/',
-      waMessage: g.waMessage || `Assalamu’alaikum Kak, saya ingin gabung ke *${g.name}*.`,
+      waMessage: g.waMessage || `Halo Kak, saya ingin gabung ke *${g.name}*.`,
       posterKey: g.posterKey || 'span-umptkin',
+      posterUrl: g.posterUrl || '',
       isActive: g.isActive !== false
     };
-    setWaGroups((prev) => [...prev, item]);
+    setWaGroups((prev) => {
+      const next = [...prev, item];
+      saveConfigToCloud('wa_groups', next);
+      return next;
+    });
     showToast(`Grup WhatsApp "${item.name}" ditambahkan!`, 'success');
   };
 
   const adminUpdateWaGroup = (updated) => {
-    setWaGroups((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
-    showToast(`Pengaturan "${updated.name}" diperbarui!`, 'success');
+    setWaGroups((prev) => {
+      const next = prev.map((g) => (g.id === updated.id ? updated : g));
+      saveConfigToCloud('wa_groups', next);
+      return next;
+    });
+    showToast(`Pengaturan & poster "${updated.name}" diperbarui!`, 'success');
   };
 
   const adminDeleteWaGroup = (id) => {
-    setWaGroups((prev) => prev.filter((g) => g.id !== id));
+    setWaGroups((prev) => {
+      const next = prev.filter((g) => g.id !== id);
+      saveConfigToCloud('wa_groups', next);
+      return next;
+    });
     showToast('Grup WhatsApp dihapus.', 'info');
   };
 
-  // Galeri Bimbel CRUD (Foto & Video — Revisi #19)
   const adminAddGalleryItem = (item) => {
     const newItem = {
       id: `GAL-${Date.now().toString().slice(-4)}`,
       type: item.type || 'photo',
       title: item.title,
-      caption: item.caption || '',
+      caption: item.caption || item.description || '',
+      description: item.description || item.caption || '',
+      category: item.category || 'Dokumentasi Bimbel',
       assetKey: item.assetKey || '',
       mediaUrl: item.mediaUrl || '',
       date: item.date || 'Dokumentasi Bimbel'
     };
-    setGalleryItems((prev) => [newItem, ...prev]);
+    setGalleryItems((prev) => {
+      const next = [newItem, ...prev];
+      saveConfigToCloud('gallery_items', next);
+      return next;
+    });
     showToast('Item Galeri Bimbel berhasil ditambahkan!', 'success');
   };
 
   const adminUpdateGalleryItem = (updated) => {
-    setGalleryItems((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
+    const normalized = {
+      ...updated,
+      caption: updated.caption || updated.description || '',
+      description: updated.description || updated.caption || ''
+    };
+    setGalleryItems((prev) => {
+      const next = prev.map((g) => (g.id === normalized.id ? normalized : g));
+      saveConfigToCloud('gallery_items', next);
+      return next;
+    });
     showToast('Item Galeri Bimbel diperbarui!', 'success');
   };
 
   const adminDeleteGalleryItem = (id) => {
-    setGalleryItems((prev) => prev.filter((g) => g.id !== id));
+    setGalleryItems((prev) => {
+      const next = prev.filter((g) => g.id !== id);
+      saveConfigToCloud('gallery_items', next);
+      return next;
+    });
     showToast('Item Galeri Bimbel dihapus.', 'info');
   };
 
   // CSV & JSON Backup
   const exportTransactionsCSV = () => {
-    const headers = ['ID', 'Nama Peserta', 'Paket / Layanan', 'Nominal', 'Metode', 'Tanggal', 'Status'];
-    const rows = transactions.map((t) => [
-      t.id,
-      `"${t.studentName}"`,
-      `"${t.packageName}"`,
-      t.amount,
-      `"${t.method}"`,
-      `"${t.date}"`,
-      t.status
+    const headers = ['ID', 'Nama Peserta', 'Email', 'WhatsApp', 'Sekolah', 'Kampus Tujuan', 'Jurusan Tujuan', 'Paket Terbuka', 'Rata-rata Skor'];
+    const rows = students.map((s) => [
+      s.id,
+      `"${s.name}"`,
+      `"${s.email}"`,
+      `"${s.phone}"`,
+      `"${s.originSchool}"`,
+      `"${s.targetPTKIN}"`,
+      `"${s.targetMajor}"`,
+      `"${(s.unlockedPackages || []).join(';')}"`,
+      s.avgScore || 0
     ]);
     const csv = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const link = document.createElement('a');
     link.href = encodeURI(csv);
-    link.download = `Laporan_INFO_UMPTKIN_2027_${new Date().toISOString().split('T')[0]}.csv`;
+    link.download = `Data_Peserta_INFO_UMPTKIN_2027_${new Date().toISOString().split('T')[0]}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    showToast('Laporan CSV berhasil diunduh!', 'success');
+    showToast('Data Peserta CSV berhasil diunduh!', 'success');
   };
 
   const exportConfigJSON = () => {
@@ -1233,21 +1971,43 @@ export const AppProvider = ({ children }) => {
   const importConfigJSON = (jsonText) => {
     try {
       const data = JSON.parse(jsonText);
-      if (data.siteSettings) setSiteSettings(data.siteSettings);
-      if (data.packages) setPackages(data.packages);
-      if (data.questions) setQuestions(data.questions);
-      if (data.bimbelPackages) setBimbelPackages(data.bimbelPackages);
-      if (data.studyMaterials) setStudyMaterials(data.studyMaterials);
-      if (data.aptitudeQuestions) setAptitudeQuestions(data.aptitudeQuestions);
-      if (data.ptnCampuses) setPtnCampuses(data.ptnCampuses);
-      if (data.campuses) setCampuses(data.campuses);
-      if (data.customMajors) setCustomMajors(data.customMajors);
-      if (data.deletedMajorIds) setDeletedMajorIds(data.deletedMajorIds);
-      if (data.announcements) setAnnouncements(data.announcements);
-      if (data.testimonials) setTestimonials(data.testimonials);
-      if (data.waGroups) setWaGroups(data.waGroups);
-      if (data.galleryItems) setGalleryItems(data.galleryItems);
-      showToast('Konfigurasi website berhasil diimpor & diterapkan!', 'success');
+      if (data.siteSettings) {
+        setSiteSettings(data.siteSettings);
+        saveConfigToCloud('site_settings', data.siteSettings);
+      }
+      if (data.packages) {
+        setPackages(data.packages);
+        saveConfigToCloud('packages', data.packages);
+      }
+      if (data.questions) {
+        setQuestions(data.questions);
+        saveConfigToCloud('questions', data.questions);
+      }
+      if (data.bimbelPackages) {
+        setBimbelPackages(data.bimbelPackages);
+        saveConfigToCloud('bimbel_packages', data.bimbelPackages);
+      }
+      if (data.studyMaterials) {
+        setStudyMaterials(data.studyMaterials);
+        saveConfigToCloud('study_materials', data.studyMaterials);
+      }
+      if (data.aptitudeQuestions) {
+        setAptitudeQuestions(data.aptitudeQuestions);
+        saveConfigToCloud('aptitude_questions', data.aptitudeQuestions);
+      }
+      if (data.waGroups) {
+        setWaGroups(data.waGroups);
+        saveConfigToCloud('wa_groups', data.waGroups);
+      }
+      if (data.galleryItems) {
+        setGalleryItems(data.galleryItems);
+        saveConfigToCloud('gallery_items', data.galleryItems);
+      }
+      if (data.announcements) {
+        setAnnouncements(data.announcements);
+        saveConfigToCloud('announcements', data.announcements);
+      }
+      showToast('Konfigurasi website berhasil diimpor & disinkronkan ke Cloud!', 'success');
       return true;
     } catch {
       showToast('File konfigurasi JSON tidak valid.', 'error');
@@ -1255,39 +2015,9 @@ export const AppProvider = ({ children }) => {
     }
   };
 
-  const resetDemoData = () => {
-    const keepAdmin = APP_ROLE === 'admin' && isAdminAuthenticated;
-    Object.keys(localStorage)
-      .filter((k) => k.startsWith('umptkin27'))
-      .forEach((k) => localStorage.removeItem(k));
-    if (keepAdmin) localStorage.setItem('umptkin27v2_admin_auth', 'true');
-
-    setSiteSettings(INITIAL_SITE_SETTINGS);
-    setPackages(INITIAL_EXAM_PACKAGES);
-    setUnlockedPackages(['TO-1']);
-    setQuestions(TRYOUT_1_QUESTIONS);
-    setBimbelPackages(INITIAL_BIMBEL_PACKAGES);
-    setStudyMaterials(INITIAL_STUDY_MATERIALS);
-    setAptitudeQuestions(INITIAL_APTITUDE_QUESTIONS);
-    setAptitudeResult(null);
-    setPtnCampuses(PTN_125_CAMPUSES);
-    setCampuses(PTKIN_59_CAMPUSES);
-    setCustomMajors([]);
-    setDeletedMajorIds([]);
-    setAnnouncements(INITIAL_ANNOUNCEMENTS);
-    setReadAnnouncementIds([]);
-    setTestimonials(INITIAL_TESTIMONIALS);
-    setWaGroups(INITIAL_WA_GROUPS);
-    setGalleryItems(INITIAL_GALLERY_ITEMS);
-    setRankings(INITIAL_RANKINGS_2027);
-    setExamHistory(INITIAL_EXAM_HISTORY_2027);
-    setStudents(INITIAL_STUDENTS_2027);
-    setTransactions(INITIAL_TRANSACTIONS_2027);
-    setSavedExamSessions({});
-    setCurrentUser(null);
-    setActiveExam(null);
-    setCurrentPage(APP_ROLE === 'admin' ? 'admin-dashboard' : 'landing');
-    showToast('Data platform berhasil direset.', 'info');
+  const resetDemoData = async () => {
+    await refreshCloudData();
+    showToast('Data berhasil disinkronkan ulang dari Cloud Server!', 'success');
   };
 
   return (
@@ -1297,9 +2027,12 @@ export const AppProvider = ({ children }) => {
         participantSiteUrl: PARTICIPANT_SITE_URL,
         adminSiteUrl: ADMIN_SITE_URL,
         mode,
+        isAuthLoading,
         currentPage,
         pageParams,
         navigateTo,
+        canGoBack,
+        goBack,
         siteSettings,
         updateSiteSettings,
         buildWhatsAppUrl,
@@ -1312,6 +2045,8 @@ export const AppProvider = ({ children }) => {
         isAdminAuthenticated,
         loginAdmin,
         logoutAdmin,
+        refreshCloudData,
+        adminToggleStudentPackageAccess,
         packages,
         unlockedPackages,
         redeemPackageCode,

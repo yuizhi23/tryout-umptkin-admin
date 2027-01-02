@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Modal } from '../../components/common/Modal';
-import { GrandMosqueIllustration } from '../../components/common/GrandMosqueIllustration';
+import { NationalCampusIllustration } from '../../components/common/NationalCampusIllustration';
 import {
   ClipboardCheck,
   TrendingUp,
@@ -126,14 +126,18 @@ export const DashboardPage = () => {
         </div>
       )}
 
-      {/* 1. HERO BANNER ISLAMI HIJAU */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#D1FAE5] via-[#A7F3D0] to-[#6EE7B7]/85 border border-emerald-200/90 p-6 sm:p-8 shadow-sm">
-        <GrandMosqueIllustration className="hidden md:block absolute right-1 bottom-0 h-52 lg:h-56 w-auto pointer-events-none select-none drop-shadow-xs" />
+      {/* 1. HERO BANNER KAMPUS NASIONAL UMUM (Admin dapat ganti/upload gambar sendiri - Revisi #7) */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#D1FAE5] via-[#A7F3D0] to-[#6EE7B7]/85 border border-emerald-200/90 p-5 sm:p-8 shadow-sm">
+        <NationalCampusIllustration
+          customImageUrl={siteSettings.bannerImageUrl}
+          theme={siteSettings.bannerTheme || 'campus'}
+          className="hidden md:block absolute right-2 bottom-0 h-52 lg:h-56 w-auto max-w-[44%] pointer-events-none select-none drop-shadow-xs"
+        />
 
         <div className="relative z-10 max-w-xl">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 text-emerald-800 text-[11px] font-bold shadow-2xs mb-2.5">
             <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-            Assalamu’alaikum, {currentUser?.name || 'Pejuang Kampus Impian'}!
+            Halo, {currentUser?.name || 'Pejuang Kampus Impian'}!
           </span>
           <h2 className="text-xl sm:text-3xl font-black text-emerald-950 tracking-tight leading-tight">
             {siteSettings.heroGreeting || 'Selamat Datang di INFO UMPTKIN 2027'}
@@ -159,6 +163,15 @@ export const DashboardPage = () => {
               <span>Lihat Jadwal Bimbel</span>
             </button>
           </div>
+          {siteSettings.bannerImageUrl && (
+            <div className="md:hidden mt-4 rounded-2xl overflow-hidden border border-white/70 bg-white/40">
+              <img
+                src={siteSettings.bannerImageUrl}
+                alt="Banner Utama"
+                className="w-full max-h-48 object-contain mx-auto block"
+              />
+            </div>
+          )}
         </div>
       </div>
 

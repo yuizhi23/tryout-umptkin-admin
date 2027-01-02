@@ -1,4 +1,43 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useId } from 'react';
+import { DEFAULT_CERTIFICATE_CONFIG } from '../../data/platformSeedData';
+
+/**
+ * Color helpers so Admin can pick ANY hex color and gradients adapt seamlessly.
+ */
+const hexToRgb = (hex, fallback = [6, 95, 70]) => {
+  if (typeof hex !== 'string') return fallback;
+  const cleaned = hex.trim().replace('#', '');
+  if (cleaned.length === 3) {
+    const r = parseInt(cleaned[0] + cleaned[0], 16);
+    const g = parseInt(cleaned[1] + cleaned[1], 16);
+    const b = parseInt(cleaned[2] + cleaned[2], 16);
+    return Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b) ? fallback : [r, g, b];
+  }
+  if (cleaned.length !== 6) return fallback;
+  const r = parseInt(cleaned.slice(0, 2), 16);
+  const g = parseInt(cleaned.slice(2, 4), 16);
+  const b = parseInt(cleaned.slice(4, 6), 16);
+  return Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b) ? fallback : [r, g, b];
+};
+
+const toHex = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+
+const shadeHex = (hex, percent) => {
+  const [r, g, b] = hexToRgb(hex);
+  const factor = percent / 100;
+  if (factor >= 0) {
+    return `#${toHex(r + (255 - r) * factor)}${toHex(g + (255 - g) * factor)}${toHex(
+      b + (255 - b) * factor
+    )}`;
+  }
+  return `#${toHex(r * (1 + factor))}${toHex(g * (1 + factor))}${toHex(b * (1 + factor))}`;
+};
+
+const isColorLight = (hex) => {
+  const [r, g, b] = hexToRgb(hex);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.65;
+};
 
 /**
  * Generates a deterministic 13x13 QR-like verification matrix from the certificate serial
@@ -56,6 +95,7 @@ const getPredicateLabel = (score1000, isPassed) => {
 
 /**
  * Masterpiece A4-Landscape SVG Certificate (1600 x 1131).
+ * Fully customizable by Admin (text, colors, background image, logo, stamp, watermark, signature).
  * Used BOTH for the live interactive preview AND direct 2400x1697 Ultra-HD PNG export.
  */
 export const OfficialCertificateArtwork = ({
@@ -64,12 +104,49 @@ export const OfficialCertificateArtwork = ({
   founderName = 'Lenny Agustin, S. Pd.',
   founderRole = 'Founder & Direktur Akademik INFO UMPTKIN',
   signatureDataUri = '',
+  certConfig = {},
   rankInfo = { rank: 1, total: 10 },
   rankingPublished = true,
   logoDataUri = '',
   svgRef = null,
   className = 'w-full h-auto'
 }) => {
+  const rawUid = useId();
+  const uid = rawUid.replace(/[^a-zA-Z0-9_-]/g, '');
+
+  const cfg = useMemo(
+    () => ({ ...DEFAULT_CERTIFICATE_CONFIG, ...(certConfig || {}) }),
+    [certConfig]
+  );
+
+  const primary = cfg.primaryColor || DEFAULT_CERTIFICATE_CONFIG.primaryColor;
+  const primaryDark = shadeHex(primary, -38);
+  const primaryDeep = shadeHex(primary, -55);
+  const primaryLight = shadeHex(primary, 18);
+  const primaryTint = shadeHex(primary, 92);
+  const primaryBorderSoft = shadeHex(primary, 70);
+  const primaryTextOnDark = isColorLight(primary) ? '#0F172A' : '#FFFFFF';
+  const primarySubOnDark = isColorLight(primary) ? '#334155' : shadeHex(primary, 78);
+
+  const accent = cfg.accentColor || DEFAULT_CERTIFICATE_CONFIG.accentColor;
+  const accentDark = shadeHex(accent, -30);
+  const accentDeep = shadeHex(accent, -45);
+  const accentBright = shadeHex(accent, 22);
+  const accentHighlight = shadeHex(accent, 68);
+  const accentSoftBg = shadeHex(accent, 86);
+  const accentSoftBg2 = shadeHex(accent, 74);
+
+  const paper = cfg.paperColor || DEFAULT_CERTIFICATE_CONFIG.paperColor;
+  const paperEdge = shadeHex(primary, 90);
+  const nameColor = cfg.nameColor || primaryDark;
+
+  const idPaper = `cert-paper-${uid}`;
+  const idPrimary = `cert-primary-${uid}`;
+  const idAccent = `cert-accent-${uid}`;
+  const idAccentSoft = `cert-accent-soft-${uid}`;
+  const idPattern = `cert-guilloche-${uid}`;
+  const idBgClip = `cert-bg-clip-${uid}`;
+
   const serial = result?.certificateSerial || 'CERT-UMPTKIN27-TO1-8804';
   const qrMatrix = useMemo(() => buildVerificationMatrix(serial), [serial]);
 
@@ -100,14 +177,14 @@ export const OfficialCertificateArtwork = ({
 
   const renderCornerRosette = (cx, cy) => (
     <g key={`${cx}-${cy}`} transform={`translate(${cx}, ${cy})`}>
-      <circle r="28" fill="#064E3B" stroke="url(#cert-gold)" strokeWidth="2.5" />
+      <circle r="28" fill={primaryDark} stroke={`url(#${idAccent})`} strokeWidth="2.5" />
       <rect
         x="-14"
         y="-14"
         width="28"
         height="28"
         fill="none"
-        stroke="url(#cert-gold)"
+        stroke={`url(#${idAccent})`}
         strokeWidth="2"
       />
       <rect
@@ -116,13 +193,13 @@ export const OfficialCertificateArtwork = ({
         width="28"
         height="28"
         transform="rotate(45)"
-        fill="#059669"
+        fill={primaryLight}
         fillOpacity="0.35"
-        stroke="url(#cert-gold)"
+        stroke={`url(#${idAccent})`}
         strokeWidth="2"
       />
-      <circle r="6.5" fill="url(#cert-gold)" />
-      <circle r="2.8" fill="#064E3B" />
+      <circle r="6.5" fill={`url(#${idAccent})`} />
+      <circle r="2.8" fill={primaryDark} />
     </g>
   );
 
@@ -130,8 +207,8 @@ export const OfficialCertificateArtwork = ({
   const score1000 = normalizeScore1000(result?.score ?? 880);
   const scoreFormatted = score1000.toLocaleString('id-ID');
   const predicateText = getPredicateLabel(score1000, result?.isPassed);
-  // Revisi A.11: Huruf Kapital TRYOUT 1 UMPTKIN 2027 pada bagian "Telah menuntaskan ujian ..."
   const upperExamName = (result?.packageName || 'TRYOUT 1 UMPTKIN 2027').toUpperCase();
+  const effectiveLogo = cfg.customLogoUrl || logoDataUri;
 
   return (
     <svg
@@ -141,62 +218,81 @@ export const OfficialCertificateArtwork = ({
       xmlns="http://www.w3.org/2000/svg"
     >
       <defs>
-        <radialGradient id="cert-paper" cx="50%" cy="46%" r="65%">
+        <radialGradient id={idPaper} cx="50%" cy="46%" r="65%">
           <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="58%" stopColor="#FAFDF9" />
-          <stop offset="100%" stopColor="#ECFDF5" />
+          <stop offset="58%" stopColor={paper} />
+          <stop offset="100%" stopColor={paperEdge} />
         </radialGradient>
 
-        <linearGradient id="cert-emerald" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#065F46" />
-          <stop offset="50%" stopColor="#064E3B" />
-          <stop offset="100%" stopColor="#022C22" />
+        <linearGradient id={idPrimary} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor={primary} />
+          <stop offset="50%" stopColor={primaryDark} />
+          <stop offset="100%" stopColor={primaryDeep} />
         </linearGradient>
 
-        <linearGradient id="cert-gold" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#B45309" />
-          <stop offset="28%" stopColor="#F59E0B" />
-          <stop offset="52%" stopColor="#FEF08A" />
-          <stop offset="76%" stopColor="#D97706" />
-          <stop offset="100%" stopColor="#92400E" />
+        <linearGradient id={idAccent} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor={accentDark} />
+          <stop offset="28%" stopColor={accentBright} />
+          <stop offset="52%" stopColor={accentHighlight} />
+          <stop offset="76%" stopColor={accent} />
+          <stop offset="100%" stopColor={accentDeep} />
         </linearGradient>
 
-        <linearGradient id="cert-gold-soft" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#FEF3C7" />
-          <stop offset="50%" stopColor="#FDE68A" />
-          <stop offset="100%" stopColor="#FEF3C7" />
+        <linearGradient id={idAccentSoft} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor={accentSoftBg} />
+          <stop offset="50%" stopColor={accentSoftBg2} />
+          <stop offset="100%" stopColor={accentSoftBg} />
         </linearGradient>
 
-        <pattern id="cert-guilloche" width="80" height="80" patternUnits="userSpaceOnUse">
-          <g fill="none" stroke="#059669" strokeWidth="0.8" opacity="0.065">
+        <pattern id={idPattern} width="80" height="80" patternUnits="userSpaceOnUse">
+          <g fill="none" stroke={primary} strokeWidth="0.8" opacity="0.065">
             <rect x="16" y="16" width="48" height="48" />
             <rect x="16" y="16" width="48" height="48" transform="rotate(45 40 40)" />
             <circle cx="40" cy="40" r="10" />
           </g>
         </pattern>
+
+        <clipPath id={idBgClip}>
+          <rect x="34" y="34" width="1532" height="1063" rx="14" />
+        </clipPath>
       </defs>
 
-      {/* 1. OUTER ROYAL EMERALD MATTE & PAPER BASE */}
-      <rect width="1600" height="1131" fill="url(#cert-emerald)" />
+      {/* 1. OUTER MATTE & PAPER BASE (OR CUSTOM UPLOADED BACKGROUND TEMPLATE) */}
+      <rect width="1600" height="1131" fill={`url(#${idPrimary})`} />
       <rect
         x="34"
         y="34"
         width="1532"
         height="1063"
         rx="14"
-        fill="url(#cert-paper)"
-        stroke="url(#cert-gold)"
+        fill={`url(#${idPaper})`}
+        stroke={`url(#${idAccent})`}
         strokeWidth="4"
       />
-      <rect x="38" y="38" width="1524" height="1055" rx="12" fill="url(#cert-guilloche)" />
 
-      {/* Decorative Corner Emerald Triangles */}
-      <polygon points="34,34 150,34 34,150" fill="url(#cert-emerald)" />
-      <polygon points="1566,34 1450,34 1566,150" fill="url(#cert-emerald)" />
-      <polygon points="34,1097 150,1097 34,981" fill="url(#cert-emerald)" />
-      <polygon points="1566,1097 1450,1097 1566,981" fill="url(#cert-emerald)" />
+      {cfg.customBackgroundUrl ? (
+        <g clipPath={`url(#${idBgClip})`}>
+          <image
+            href={cfg.customBackgroundUrl}
+            x="34"
+            y="34"
+            width="1532"
+            height="1063"
+            preserveAspectRatio="xMidYMid slice"
+          />
+          <rect x="34" y="34" width="1532" height="1063" fill="#FFFFFF" fillOpacity="0.68" />
+        </g>
+      ) : (
+        <rect x="38" y="38" width="1524" height="1055" rx="12" fill={`url(#${idPattern})`} />
+      )}
 
-      {/* Inner Double Gold & Emerald Filigree Borders */}
+      {/* Decorative Corner Triangles */}
+      <polygon points="34,34 150,34 34,150" fill={`url(#${idPrimary})`} />
+      <polygon points="1566,34 1450,34 1566,150" fill={`url(#${idPrimary})`} />
+      <polygon points="34,1097 150,1097 34,981" fill={`url(#${idPrimary})`} />
+      <polygon points="1566,1097 1450,1097 1566,981" fill={`url(#${idPrimary})`} />
+
+      {/* Inner Double Filigree Borders */}
       <rect
         x="56"
         y="56"
@@ -204,7 +300,7 @@ export const OfficialCertificateArtwork = ({
         height="1019"
         rx="8"
         fill="none"
-        stroke="url(#cert-gold)"
+        stroke={`url(#${idAccent})`}
         strokeWidth="2.5"
       />
       <rect
@@ -214,7 +310,7 @@ export const OfficialCertificateArtwork = ({
         height="995"
         rx="4"
         fill="none"
-        stroke="#065F46"
+        stroke={primary}
         strokeWidth="1.2"
         strokeDasharray="10 5"
         opacity="0.55"
@@ -226,28 +322,31 @@ export const OfficialCertificateArtwork = ({
         height="979"
         rx="4"
         fill="none"
-        stroke="url(#cert-gold)"
+        stroke={`url(#${idAccent})`}
         strokeWidth="1.2"
       />
 
-      {/* 4 Islamic Rub el Hizb Corner Medallions */}
+      {/* 4 Geometric Corner Medallions */}
       {renderCornerRosette(82, 82)}
       {renderCornerRosette(1518, 82)}
       {renderCornerRosette(82, 1049)}
       {renderCornerRosette(1518, 1049)}
 
-      {/* 2. SUBTLE CENTER MOSQUE WATERMARK & ANTI-FORGERY MICROTEXT */}
-      <g opacity="0.038" fill="#064E3B" transform="translate(590, 340) scale(1.35)">
-        <path d="M50,250 L50,115 L58,95 L66,115 L66,250 Z" />
-        <path d="M254,250 L254,115 L262,95 L270,115 L270,250 Z" />
-        <path d="M105,175 C98,128 134,98 160,76 C186,98 222,128 215,175 Z" />
-        <rect x="78" y="175" width="164" height="75" rx="4" />
-      </g>
+      {/* 2. NEUTRAL ACADEMIC GEOMETRIC WATERMARK & ANTI-FORGERY MICROTEXT */}
+      {cfg.showWatermark !== false && (
+        <g transform="translate(800, 560)" opacity="0.045" fill={primaryDark}>
+          <circle r="195" fill="none" stroke={primaryDark} strokeWidth="6" />
+          <circle r="170" fill="none" stroke={primaryDark} strokeWidth="2.5" strokeDasharray="10 8" />
+          <polygon points="0,-138 35,-42 135,-42 54,18 84,116 0,56 -84,116 -54,18 -135,-42 -35,-42" />
+          <circle r="44" fill={paper} />
+          <polygon points="0,-28 24,0 0,28 -24,0" fill={primaryDark} />
+        </g>
+      )}
 
       <g
         transform="translate(800, 565) rotate(-18)"
-        fill="#065F46"
-        opacity="0.038"
+        fill={primaryDark}
+        opacity="0.036"
         fontFamily="monospace"
         fontWeight="bold"
         fontSize="19"
@@ -262,55 +361,55 @@ export const OfficialCertificateArtwork = ({
 
       {/* 3. TOP ROYAL HEADER CREST */}
       <path
-        d="M460,56 L1140,56 L1108,106 C1102,115 1092,120 1080,120 L520,120 C508,120 498,115 492,106 Z"
-        fill="url(#cert-emerald)"
-        stroke="url(#cert-gold)"
+        d="M440,56 L1160,56 L1128,106 C1122,115 1112,120 1100,120 L500,120 C488,120 478,115 472,106 Z"
+        fill={`url(#${idPrimary})`}
+        stroke={`url(#${idAccent})`}
         strokeWidth="2.5"
       />
       <text
         x="800"
         y="86"
         textAnchor="middle"
-        fill="#FEF08A"
+        fill={accentHighlight}
         fontFamily="sans-serif"
         fontWeight="800"
         fontSize="15"
-        letterSpacing="4"
+        letterSpacing="3.5"
       >
-        LEMBAGA SIMULASI &amp; BIMBINGAN SELEKSI PTN / PTKIN
+        {cfg.topHeader1}
       </text>
       <text
         x="800"
         y="108"
         textAnchor="middle"
-        fill="#A7F3D0"
+        fill={primarySubOnDark}
         fontFamily="sans-serif"
         fontWeight="700"
         fontSize="12"
-        letterSpacing="2.5"
+        letterSpacing="2.2"
       >
-        COMPUTER-BASED TEST • STANDAR RESMI SSE KEMENAG RI
+        {cfg.topHeader2}
       </text>
 
       {/* Logo Medallion Emblem */}
       <g transform="translate(800, 174)">
         <path
           d="M-155,0 L-58,0 M-130,-8 L-62,-8 M-110,8 L-62,8"
-          stroke="url(#cert-gold)"
+          stroke={`url(#${idAccent})`}
           strokeWidth="2"
           strokeLinecap="round"
         />
         <path
           d="M58,0 L155,0 M62,-8 L130,-8 M62,8 L110,8"
-          stroke="url(#cert-gold)"
+          stroke={`url(#${idAccent})`}
           strokeWidth="2"
           strokeLinecap="round"
         />
-        <circle r="42" fill="#FFFFFF" stroke="url(#cert-gold)" strokeWidth="3.5" />
-        <circle r="36" fill="none" stroke="#065F46" strokeWidth="1.2" />
-        {logoDataUri ? (
+        <circle r="42" fill="#FFFFFF" stroke={`url(#${idAccent})`} strokeWidth="3.5" />
+        <circle r="36" fill="none" stroke={primary} strokeWidth="1.2" />
+        {effectiveLogo ? (
           <image
-            href={logoDataUri}
+            href={effectiveLogo}
             x="-29"
             y="-29"
             width="58"
@@ -318,9 +417,11 @@ export const OfficialCertificateArtwork = ({
             preserveAspectRatio="xMidYMid contain"
           />
         ) : (
-          <g fill="#065F46" textAnchor="middle">
-            <path d="M-16,10 C-18,-6 -6,-15 0,-22 C6,-15 18,-6 16,10 Z" fill="#059669" />
-            <rect x="-20" y="10" width="40" height="8" rx="2" />
+          <g fill={primaryDark}>
+            <polygon points="0,-20 26,-9 0,2 -26,-9" fill={primary} />
+            <path d="M-13,-3 L-13,8 C-6,13 6,13 13,8 L13,-3" fill={primaryDark} />
+            <line x1="20" y1="-6" x2="20" y2="10" stroke={accent} strokeWidth="2.5" strokeLinecap="round" />
+            <circle cx="20" cy="11" r="2.8" fill={accent} />
           </g>
         )}
       </g>
@@ -330,31 +431,31 @@ export const OfficialCertificateArtwork = ({
         x="800"
         y="272"
         textAnchor="middle"
-        fill="#022C22"
+        fill={primaryDeep}
         fontFamily="Georgia, 'Times New Roman', serif"
         fontWeight="bold"
         fontSize="54"
         letterSpacing="3"
       >
-        SERTIFIKAT PENCAPAIAN
+        {cfg.mainTitle}
       </text>
 
-      {/* Serial Number Gold Pill */}
+      {/* Serial Number Accent Pill */}
       <rect
         x="555"
         y="290"
         width="490"
         height="34"
         rx="17"
-        fill="url(#cert-gold-soft)"
-        stroke="#D97706"
+        fill={`url(#${idAccentSoft})`}
+        stroke={accent}
         strokeWidth="1.4"
       />
       <text
         x="800"
         y="312"
         textAnchor="middle"
-        fill="#78350F"
+        fill={accentDeep}
         fontFamily="monospace"
         fontWeight="bold"
         fontSize="15.5"
@@ -373,14 +474,14 @@ export const OfficialCertificateArtwork = ({
         fontStyle="italic"
         fontSize="20"
       >
-        Diberikan secara resmi sebagai bukti capaian evaluasi akademik kepada:
+        {cfg.recipientIntro}
       </text>
 
       <text
         x="800"
         y="424"
         textAnchor="middle"
-        fill="#064E3B"
+        fill={nameColor}
         fontFamily="Georgia, 'Times New Roman', serif"
         fontWeight="bold"
         fontSize="50"
@@ -388,14 +489,14 @@ export const OfficialCertificateArtwork = ({
         {studentName}
       </text>
 
-      <line x1="360" y1="442" x2="774" y2="442" stroke="url(#cert-gold)" strokeWidth="2" />
+      <line x1="360" y1="442" x2="774" y2="442" stroke={`url(#${idAccent})`} strokeWidth="2" />
       <polygon
         points="800,434 810,442 800,450 790,442"
-        fill="#065F46"
-        stroke="url(#cert-gold)"
+        fill={primaryDark}
+        stroke={`url(#${idAccent})`}
         strokeWidth="1.5"
       />
-      <line x1="826" y1="442" x2="1240" y2="442" stroke="url(#cert-gold)" strokeWidth="2" />
+      <line x1="826" y1="442" x2="1240" y2="442" stroke={`url(#${idAccent})`} strokeWidth="2" />
 
       <text
         x="800"
@@ -416,23 +517,23 @@ export const OfficialCertificateArtwork = ({
         width="1140"
         height="72"
         rx="14"
-        fill="#F0FDF4"
-        stroke="#A7F3D0"
+        fill={primaryTint}
+        stroke={primaryBorderSoft}
         strokeWidth="1.6"
       />
-      <line x1="800" y1="502" x2="800" y2="550" stroke="#A7F3D0" strokeWidth="1.5" />
+      <line x1="800" y1="502" x2="800" y2="550" stroke={primaryBorderSoft} strokeWidth="1.5" />
 
       <text
         x="515"
         y="516"
         textAnchor="middle"
-        fill="#047857"
+        fill={primary}
         fontFamily="sans-serif"
         fontWeight="800"
         fontSize="12"
         letterSpacing="1.5"
       >
-        TARGET KAMPUS PILIHAN
+        {cfg.campusLabel}
       </text>
       <text
         x="515"
@@ -443,20 +544,20 @@ export const OfficialCertificateArtwork = ({
         fontWeight="800"
         fontSize="18"
       >
-        {result?.targetPTKIN || 'UIN Syarif Hidayatullah Jakarta'}
+        {result?.targetPTKIN || 'Universitas Indonesia'}
       </text>
 
       <text
         x="1085"
         y="516"
         textAnchor="middle"
-        fill="#047857"
+        fill={primary}
         fontFamily="sans-serif"
         fontWeight="800"
         fontSize="12"
         letterSpacing="1.5"
       >
-        TARGET PROGRAM STUDI / JURUSAN
+        {cfg.majorLabel}
       </text>
       <text
         x="1085"
@@ -479,8 +580,8 @@ export const OfficialCertificateArtwork = ({
         fontFamily="sans-serif"
         fontSize="16.5"
       >
-        Telah menuntaskan ujian{' '}
-        <tspan fontWeight="800" fill="#065F46">
+        {`${cfg.completionPrefix} `}
+        <tspan fontWeight="800" fill={primaryDark}>
           {upperExamName}
         </tspan>{' '}
         pada{' '}
@@ -498,17 +599,18 @@ export const OfficialCertificateArtwork = ({
         height="218"
         rx="18"
         fill="#FFFFFF"
-        stroke="url(#cert-gold)"
+        fillOpacity="0.96"
+        stroke={`url(#${idAccent})`}
         strokeWidth="2"
       />
 
       {/* Left Column: Final Score (0 - 1.000) */}
-      <rect x="176" y="630" width="290" height="186" rx="14" fill="url(#cert-emerald)" />
+      <rect x="176" y="630" width="290" height="186" rx="14" fill={`url(#${idPrimary})`} />
       <text
         x="321"
         y="662"
         textAnchor="middle"
-        fill="#A7F3D0"
+        fill={primarySubOnDark}
         fontFamily="sans-serif"
         fontWeight="800"
         fontSize="12.5"
@@ -520,7 +622,7 @@ export const OfficialCertificateArtwork = ({
         x="321"
         y="738"
         textAnchor="middle"
-        fill="#FFFFFF"
+        fill={primaryTextOnDark}
         fontFamily="Georgia, serif"
         fontWeight="bold"
         fontSize="66"
@@ -533,13 +635,13 @@ export const OfficialCertificateArtwork = ({
         width="220"
         height="30"
         rx="15"
-        fill={result?.isPassed !== false ? '#F59E0B' : '#FB7185'}
+        fill={result?.isPassed !== false ? accentBright : '#FB7185'}
       />
       <text
         x="321"
         y="784"
         textAnchor="middle"
-        fill="#022C22"
+        fill="#0F172A"
         fontFamily="sans-serif"
         fontWeight="900"
         fontSize="12.5"
@@ -553,13 +655,13 @@ export const OfficialCertificateArtwork = ({
         <text
           x="0"
           y="16"
-          fill="#065F46"
+          fill={primaryDark}
           fontFamily="sans-serif"
           fontWeight="800"
           fontSize="13"
           letterSpacing="1.2"
         >
-          RINCIAN CAPAIAN PER SUBTES ({predicateText})
+          {`RINCIAN CAPAIAN PER SUBTES (${predicateText})`}
         </text>
 
         {subtests.map(([subName, subData], idx) => {
@@ -590,16 +692,16 @@ export const OfficialCertificateArtwork = ({
                 width="245"
                 height="14"
                 rx="7"
-                fill="#ECFDF5"
-                stroke="#A7F3D0"
+                fill={primaryTint}
+                stroke={primaryBorderSoft}
                 strokeWidth="1"
               />
-              <rect x="265" y="4" width={barW} height="14" rx="7" fill="#059669" />
+              <rect x="265" y="4" width={barW} height="14" rx="7" fill={primary} />
               <text
                 x="615"
                 y="16"
                 textAnchor="end"
-                fill="#065F46"
+                fill={primaryDark}
                 fontFamily="sans-serif"
                 fontWeight="800"
                 fontSize="14.5"
@@ -618,15 +720,15 @@ export const OfficialCertificateArtwork = ({
         width="290"
         height="186"
         rx="14"
-        fill="#FFFBEB"
-        stroke="#FCD34D"
+        fill={accentSoftBg}
+        stroke={accentBright}
         strokeWidth="1.6"
       />
       <text
         x="1279"
         y="664"
         textAnchor="middle"
-        fill="#92400E"
+        fill={accentDeep}
         fontFamily="sans-serif"
         fontWeight="800"
         fontSize="13"
@@ -638,7 +740,7 @@ export const OfficialCertificateArtwork = ({
         x="1279"
         y="740"
         textAnchor="middle"
-        fill="#B45309"
+        fill={accentDark}
         fontFamily="Georgia, serif"
         fontWeight="bold"
         fontSize={rankingPublished ? '64' : '32'}
@@ -649,7 +751,7 @@ export const OfficialCertificateArtwork = ({
         x="1279"
         y="776"
         textAnchor="middle"
-        fill="#78350F"
+        fill={accentDeep}
         fontFamily="sans-serif"
         fontWeight="700"
         fontSize="14.5"
@@ -662,7 +764,7 @@ export const OfficialCertificateArtwork = ({
         x="1279"
         y="798"
         textAnchor="middle"
-        fill="#047857"
+        fill={primary}
         fontFamily="sans-serif"
         fontWeight="800"
         fontSize="13"
@@ -679,7 +781,7 @@ export const OfficialCertificateArtwork = ({
           height="118"
           rx="12"
           fill="#FFFFFF"
-          stroke="#065F46"
+          stroke={primary}
           strokeWidth="2"
         />
         <g transform="translate(12, 12)">
@@ -693,7 +795,7 @@ export const OfficialCertificateArtwork = ({
                   width="6.4"
                   height="6.4"
                   rx="1"
-                  fill="#064E3B"
+                  fill={primaryDark}
                 />
               ) : null
             )
@@ -703,42 +805,47 @@ export const OfficialCertificateArtwork = ({
         <text
           x="136"
           y="26"
-          fill="#064E3B"
+          fill={primaryDark}
           fontFamily="sans-serif"
           fontWeight="800"
           fontSize="14.5"
         >
-          VERIFIKASI KEASLIAN DIGITAL
+          {cfg.verificationTitle}
         </text>
         <text x="136" y="48" fill="#475569" fontFamily="monospace" fontWeight="700" fontSize="13.5">
           {`ID: ${serial}`}
         </text>
         <text x="136" y="72" fill="#64748B" fontFamily="sans-serif" fontSize="13">
-          Nama, skor, &amp; peringkat dikunci otomatis
+          {cfg.verificationLine1}
         </text>
         <text x="136" y="92" fill="#64748B" fontFamily="sans-serif" fontSize="13">
-          oleh sistem CBT untuk mencegah pemalsuan.
+          {cfg.verificationLine2}
         </text>
-        <text x="136" y="112" fill="#047857" fontFamily="sans-serif" fontWeight="700" fontSize="12.5">
+        <text x="136" y="112" fill={primary} fontFamily="sans-serif" fontWeight="700" fontSize="12.5">
           {`${brandName} • @info.umptkin`}
         </text>
       </g>
 
       {/* Center: Official Gold Foil Embossed Medal & Twin Satin Ribbons */}
       <g>
-        <polygon points="772,996 746,1056 770,1046 786,1062 796,1002" fill="#065F46" />
-        <polygon points="828,996 854,1056 830,1046 814,1062 804,1002" fill="#047857" />
-        <polygon points="777,998 758,1048 770,1043 787,1000" fill="#F59E0B" opacity="0.6" />
-        <polygon points="823,998 842,1048 830,1043 813,1000" fill="#F59E0B" opacity="0.6" />
+        <polygon points="772,996 746,1056 770,1046 786,1062 796,1002" fill={primary} />
+        <polygon points="828,996 854,1056 830,1046 814,1062 804,1002" fill={primaryDark} />
+        <polygon points="777,998 758,1048 770,1043 787,1000" fill={accentBright} opacity="0.6" />
+        <polygon points="823,998 842,1048 830,1043 813,1000" fill={accentBright} opacity="0.6" />
 
-        <polygon points={goldSealPoints} fill="url(#cert-gold)" stroke="#92400E" strokeWidth="1.5" />
-        <circle cx="800" cy="948" r="56" fill="#064E3B" stroke="#FEF08A" strokeWidth="2.5" />
+        <polygon
+          points={goldSealPoints}
+          fill={`url(#${idAccent})`}
+          stroke={accentDeep}
+          strokeWidth="1.5"
+        />
+        <circle cx="800" cy="948" r="56" fill={primaryDark} stroke={accentHighlight} strokeWidth="2.5" />
         <circle
           cx="800"
           cy="948"
           r="49"
           fill="none"
-          stroke="#FBBF24"
+          stroke={accentBright}
           strokeWidth="1"
           strokeDasharray="4 3"
         />
@@ -746,13 +853,13 @@ export const OfficialCertificateArtwork = ({
           x="800"
           y="932"
           textAnchor="middle"
-          fill="#FEF08A"
+          fill={accentHighlight}
           fontFamily="sans-serif"
           fontWeight="900"
           fontSize="10.5"
           letterSpacing="1.8"
         >
-          ★ OFFICIAL ★
+          {cfg.sealTopText}
         </text>
         <text
           x="800"
@@ -763,23 +870,23 @@ export const OfficialCertificateArtwork = ({
           fontWeight="bold"
           fontSize="15"
         >
-          VERIFIED
+          {cfg.sealMainText}
         </text>
         <text
           x="800"
           y="970"
           textAnchor="middle"
-          fill="#6EE7B7"
+          fill={primarySubOnDark}
           fontFamily="sans-serif"
           fontWeight="800"
           fontSize="10"
           letterSpacing="1.2"
         >
-          SSE CBT 2027
+          {cfg.sealBottomText}
         </text>
       </g>
 
-      {/* Right: Official Signature (Supports Custom Admin Uploaded/Drawn Signature - Revisi B.2) & Ink Stamp */}
+      {/* Right: Official Signature & Customizable Stamp */}
       <g transform="translate(1240, 865)">
         <text
           x="0"
@@ -789,48 +896,61 @@ export const OfficialCertificateArtwork = ({
           fontFamily="sans-serif"
           fontSize="14.5"
         >
-          Disahkan secara resmi oleh,
+          {cfg.signIntro}
         </text>
 
-        {/* Semi-transparent Circular Official Emerald Stamp */}
-        <g transform="translate(-95, 58) rotate(-14)" opacity="0.32">
-          <circle r="44" fill="none" stroke="#059669" strokeWidth="3" />
-          <circle r="37" fill="none" stroke="#059669" strokeWidth="1.2" />
-          <text
-            x="0"
-            y="-12"
-            textAnchor="middle"
-            fill="#047857"
-            fontFamily="sans-serif"
-            fontWeight="900"
-            fontSize="9.5"
-            letterSpacing="1.2"
-          >
-            TERVERIFIKASI
-          </text>
-          <text
-            x="0"
-            y="5"
-            textAnchor="middle"
-            fill="#065F46"
-            fontFamily="sans-serif"
-            fontWeight="900"
-            fontSize="12"
-          >
-            INFO UMPTKIN
-          </text>
-          <text
-            x="0"
-            y="20"
-            textAnchor="middle"
-            fill="#047857"
-            fontFamily="sans-serif"
-            fontWeight="800"
-            fontSize="10"
-          >
-            ★ 2027 ★
-          </text>
-        </g>
+        {/* Customizable Stamp (uploaded PNG or default SVG circular stamp) */}
+        {cfg.showStamp !== false &&
+          (cfg.customStampUrl ? (
+            <image
+              href={cfg.customStampUrl}
+              x="-145"
+              y="14"
+              width="98"
+              height="98"
+              opacity="0.72"
+              preserveAspectRatio="xMidYMid contain"
+            />
+          ) : (
+            <g transform="translate(-95, 58) rotate(-14)" opacity="0.32">
+              <circle r="44" fill="none" stroke={primary} strokeWidth="3" />
+              <circle r="37" fill="none" stroke={primary} strokeWidth="1.2" />
+              <text
+                x="0"
+                y="-12"
+                textAnchor="middle"
+                fill={primary}
+                fontFamily="sans-serif"
+                fontWeight="900"
+                fontSize="9.5"
+                letterSpacing="1.2"
+              >
+                TERVERIFIKASI
+              </text>
+              <text
+                x="0"
+                y="5"
+                textAnchor="middle"
+                fill={primaryDark}
+                fontFamily="sans-serif"
+                fontWeight="900"
+                fontSize="11.5"
+              >
+                {(brandName || 'INFO UMPTKIN').slice(0, 14)}
+              </text>
+              <text
+                x="0"
+                y="20"
+                textAnchor="middle"
+                fill={primary}
+                fontFamily="sans-serif"
+                fontWeight="800"
+                fontSize="10"
+              >
+                ★ 2027 ★
+              </text>
+            </g>
+          ))}
 
         {/* Custom Admin Signature Image OR Default Vector Signature */}
         {signatureDataUri ? (
@@ -846,7 +966,7 @@ export const OfficialCertificateArtwork = ({
           <path
             d="M-108,74 C-86,32 -56,34 -64,68 C-70,84 -32,42 -18,64 C-6,80 24,38 44,58 C60,72 86,52 112,48 M-76,80 C-20,74 48,70 105,68"
             fill="none"
-            stroke="#064E3B"
+            stroke={primaryDark}
             strokeWidth="2.8"
             strokeLinecap="round"
           />
@@ -869,7 +989,7 @@ export const OfficialCertificateArtwork = ({
           x="0"
           y="138"
           textAnchor="middle"
-          fill="#047857"
+          fill={primary}
           fontFamily="sans-serif"
           fontWeight="700"
           fontSize="14"

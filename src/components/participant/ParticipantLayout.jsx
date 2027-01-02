@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Logo } from '../common/Logo';
 import { Modal } from '../common/Modal';
-import { MosqueSkylineOrnament } from '../common/GrandMosqueIllustration';
+import { CampusSkylineOrnament } from '../common/NationalCampusIllustration';
 import { AVATAR_HIJAB_EMERALD } from '../../data/islamicAvatars';
 import {
   LayoutDashboard,
@@ -28,13 +28,15 @@ import {
   Bell,
   ChevronDown,
   Globe,
-  CheckCheck
+  CheckCheck,
+  ArrowLeft
 } from 'lucide-react';
 
 export const ParticipantLayout = ({ children }) => {
   const {
     currentPage,
     navigateTo,
+    goBack,
     currentUser,
     logout,
     siteSettings,
@@ -104,7 +106,7 @@ export const ParticipantLayout = ({ children }) => {
 
   const renderSidebarContent = () => (
     <div className="flex flex-col h-full bg-gradient-to-b from-emerald-800 via-emerald-800 to-emerald-950 text-white select-none relative overflow-hidden">
-      <MosqueSkylineOrnament className="absolute bottom-0 left-0 w-full text-emerald-950/60 pointer-events-none" />
+      <CampusSkylineOrnament className="absolute bottom-0 left-0 w-full text-emerald-950/55 pointer-events-none" />
 
       {/* Brand Header */}
       <div
@@ -400,7 +402,23 @@ export const ParticipantLayout = ({ children }) => {
           </div>
         </header>
 
-        <main className="flex-1 p-3.5 sm:p-6 max-w-7xl w-full mx-auto">{children}</main>
+        <main className="flex-1 p-3.5 sm:p-6 max-w-7xl w-full mx-auto">
+          {/* Tombol Kembali di Setiap Menu (Revisi #8) */}
+          <div className="mb-3.5 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={goBack}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-extrabold shadow-2xs transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-emerald-700" />
+              <span>{currentPage === 'dashboard' ? 'Kembali ke Halaman Depan' : 'Kembali'}</span>
+            </button>
+            <span className="text-[11px] font-bold text-slate-500 truncate">
+              {menuItems.find((m) => m.id === currentPage)?.label || 'Portal Peserta'}
+            </span>
+          </div>
+          {children}
+        </main>
 
         <footer className="px-4 sm:px-6 py-4 bg-white/85 border-t border-emerald-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 text-center sm:text-left">
           <div className="flex items-center justify-center gap-2">
