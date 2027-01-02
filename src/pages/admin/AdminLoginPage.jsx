@@ -1,19 +1,30 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Logo } from '../../components/common/Logo';
-import { Shield, Lock, User, ExternalLink, KeyRound, AlertCircle, ArrowRight } from 'lucide-react';
+import { Shield, Lock, User, ExternalLink, KeyRound, AlertCircle, ArrowRight, Loader2 } from 'lucide-react';
 
 export const AdminLoginPage = () => {
   const { loginAdmin, participantSiteUrl, siteSettings } = useApp();
   const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('admin123');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    const res = loginAdmin(username, password);
-    if (!res.success) setError(res.message);
+    setSubmitting(true);
+    const res = await loginAdmin(username, password);
+    setSubmitting(false);
+    if (res && !res.success) setError(res.message);
+  };
+
+  const handleQuickLogin = async () => {
+    setError('');
+    setSubmitting(true);
+    const res = await loginAdmin('admin', 'admin123');
+    setSubmitting(false);
+    if (res && !res.success) setError(res.message);
   };
 
   return (
@@ -43,7 +54,7 @@ export const AdminLoginPage = () => {
           </div>
           <h2 className="text-2xl font-black text-white">Login Panel Administrator</h2>
           <p className="mt-1 text-xs text-emerald-200/80">
-            Kelola seluruh paket tryout, jadwal bimbel, soal, pembahasan, ranking, materi, hingga grup WA secara mandiri
+            Terhubung langsung dengan Cloud Database — pantau data peserta, buka akses tryout, kelola banner, poster grup WA, dan desain sertifikat
           </p>
         </div>
       </div>
@@ -60,7 +71,7 @@ export const AdminLoginPage = () => {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-emerald-100 mb-1.5">
-                Username Admin
+                Username / Email Admin
               </label>
               <div className="relative">
                 <User className="w-4 h-4 text-emerald-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -92,10 +103,20 @@ export const AdminLoginPage = () => {
 
             <button
               type="submit"
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-extrabold text-white bg-emerald-500 hover:bg-emerald-400 shadow-lg transition-all cursor-pointer"
+              disabled={submitting}
+              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-extrabold text-white bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 shadow-lg transition-all cursor-pointer"
             >
-              <span>Masuk ke Dashboard Admin</span>
-              <ArrowRight className="w-4 h-4" />
+              {submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Menghubungkan Cloud Admin...</span>
+                </>
+              ) : (
+                <>
+                  <span>Masuk ke Dashboard Admin</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
             </button>
           </form>
 
@@ -104,14 +125,15 @@ export const AdminLoginPage = () => {
               <div className="text-[11px] text-emerald-200">
                 <p className="font-bold flex items-center gap-1.5 text-white">
                   <KeyRound className="w-3.5 h-3.5 text-amber-300" />
-                  Akses Cepat Demo Admin:
+                  Kredensial Admin:
                 </p>
                 <p className="font-mono mt-0.5">admin / admin123</p>
               </div>
               <button
                 type="button"
-                onClick={() => loginAdmin('admin', 'admin123')}
-                className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-black cursor-pointer"
+                disabled={submitting}
+                onClick={handleQuickLogin}
+                className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-emerald-950 text-xs font-black cursor-pointer"
               >
                 Masuk 1-Klik
               </button>

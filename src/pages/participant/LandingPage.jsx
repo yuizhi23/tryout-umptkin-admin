@@ -1,7 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { Logo } from '../../components/common/Logo';
-import { GrandMosqueIllustration } from '../../components/common/GrandMosqueIllustration';
+import { NationalCampusIllustration } from '../../components/common/NationalCampusIllustration';
 import {
   ArrowRight,
   ClipboardCheck,
@@ -87,15 +87,19 @@ export const LandingPage = () => {
         </div>
       </header>
 
-      {/* Hero Section with Detailed Grand Mosque Illustration */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-8 pt-8 pb-12 w-full">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#D1FAE5] via-[#A7F3D0] to-[#6EE7B7]/85 border border-emerald-200 p-8 sm:p-12 shadow-sm">
-          <GrandMosqueIllustration className="hidden lg:block absolute right-4 bottom-0 h-64 xl:h-72 w-auto pointer-events-none select-none drop-shadow-xs" />
+      {/* Hero Section with General National Campus Illustration (Editable by Admin - Revisi #7) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-8 pt-6 sm:pt-8 pb-12 w-full">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#D1FAE5] via-[#A7F3D0] to-[#6EE7B7]/85 border border-emerald-200 p-6 sm:p-12 shadow-sm">
+          <NationalCampusIllustration
+            customImageUrl={siteSettings.bannerImageUrl}
+            theme={siteSettings.bannerTheme || 'campus'}
+            className="hidden lg:block absolute right-4 bottom-0 h-64 xl:h-72 w-auto max-w-[44%] pointer-events-none select-none drop-shadow-xs"
+          />
 
           <div className="relative z-10 max-w-xl space-y-4">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/90 text-emerald-800 text-xs font-extrabold shadow-2xs">
               <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-              Simulasi CBT Standar Resmi SSE • Penilaian Skala 0–1.000
+              Simulasi CBT Nasional • Penilaian Skala 0–1.000
             </span>
             <h1 className="text-3xl sm:text-5xl font-black text-emerald-950 tracking-tight leading-tight">
               {siteSettings.brandName || 'INFO UMPTKIN 2027'}
@@ -116,7 +120,7 @@ export const LandingPage = () => {
                 <ArrowRight className="w-4 h-4" />
               </button>
               <a
-                href={buildWhatsAppUrl('Assalamu’alaikum Kak Lenny, saya ingin bertanya info Tryout & Bimbel UMPTKIN 2027.')}
+                href={buildWhatsAppUrl('Halo Kak Lenny, saya ingin bertanya info Tryout & Bimbel PTN/PTKIN 2027.')}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-300 text-xs sm:text-sm font-extrabold"
@@ -125,6 +129,15 @@ export const LandingPage = () => {
                 <span>Hubungi WA Admin</span>
               </a>
             </div>
+            {siteSettings.bannerImageUrl && (
+              <div className="lg:hidden mt-4 rounded-2xl overflow-hidden border border-white/70 bg-white/40">
+                <img
+                  src={siteSettings.bannerImageUrl}
+                  alt="Banner Kampus Impian"
+                  className="w-full max-h-56 object-contain mx-auto block"
+                />
+              </div>
+            )}
           </div>
         </div>
 

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Logo } from '../../components/common/Logo';
-import { MosqueSkylineOrnament } from '../../components/common/GrandMosqueIllustration';
-import { Mail, Lock, ArrowLeft, UserPlus, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { CampusSkylineOrnament } from '../../components/common/NationalCampusIllustration';
+import { Mail, Lock, ArrowLeft, UserPlus, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react';
 
 export const LoginPage = () => {
   const { login, navigateTo, siteSettings } = useApp();
@@ -10,11 +10,14 @@ export const LoginPage = () => {
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
-    const res = login(identifier, password);
+    setSubmitting(true);
+    const res = await login(identifier, password);
+    setSubmitting(false);
     if (res && !res.success) {
       setErrorMsg(res.message);
     }
@@ -26,15 +29,14 @@ export const LoginPage = () => {
         <button
           type="button"
           onClick={() => navigateTo('landing')}
-          className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-900 hover:text-emerald-700 mb-4 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/80 hover:bg-white border border-emerald-200 text-xs font-extrabold text-emerald-900 mb-4 shadow-2xs cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Kembali ke Beranda</span>
         </button>
 
-        {/* Islamic Arch Card — Tanpa Tombol Masuk Cepat Demo (Revisi #20 & #21) */}
-        <div className="bg-white rounded-t-[3.5rem] rounded-b-3xl shadow-xl border border-emerald-200 overflow-hidden relative">
-          <div className="px-7 pt-9 pb-8 text-center space-y-5 relative z-10">
+        <div className="bg-white rounded-3xl shadow-xl border border-emerald-200 overflow-hidden relative">
+          <div className="px-6 sm:px-7 pt-8 pb-7 text-center space-y-5 relative z-10">
             <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto shadow-xs">
               <Logo size="lg" />
             </div>
@@ -43,9 +45,9 @@ export const LoginPage = () => {
               <h1 className="text-xl font-black text-emerald-950 tracking-tight">
                 {siteSettings.brandName || 'INFO UMPTKIN 2027'}
               </h1>
-              <p className="text-sm font-bold text-emerald-700 mt-0.5">Login Peserta</p>
+              <p className="text-sm font-bold text-emerald-700 mt-0.5">Login Akun Peserta</p>
               <p className="text-[11px] text-slate-500 mt-1">
-                Masukkan Email/No. WhatsApp dan Password yang Anda buat saat pendaftaran akun.
+                Akun tersinkronisasi otomatis di semua HP & Laptop. Masukkan Email/No. WhatsApp dan Password Anda.
               </p>
             </div>
 
@@ -100,9 +102,11 @@ export const LoginPage = () => {
 
               <button
                 type="submit"
-                className="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-md transition-all cursor-pointer"
+                disabled={submitting}
+                className="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-xs font-extrabold shadow-md transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
               >
-                Masuk ke Portal Peserta
+                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>{submitting ? 'Memverifikasi Akun...' : 'Masuk ke Portal Peserta'}</span>
               </button>
             </form>
 
@@ -118,7 +122,7 @@ export const LoginPage = () => {
             </div>
           </div>
 
-          <MosqueSkylineOrnament className="w-full h-16 text-emerald-700/25 block" />
+          <CampusSkylineOrnament className="w-full h-14 text-emerald-700/20 block" />
         </div>
       </div>
     </div>

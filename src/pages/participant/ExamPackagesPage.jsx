@@ -14,7 +14,9 @@ import {
   Sparkles,
   Award,
   Image as ImageIcon,
-  RotateCw
+  RotateCw,
+  RefreshCw,
+  ShieldAlert
 } from 'lucide-react';
 
 export const ExamPackagesPage = ({ category = 'tryout' }) => {
@@ -22,28 +24,38 @@ export const ExamPackagesPage = ({ category = 'tryout' }) => {
     packages,
     unlockedPackages,
     redeemPackageCode,
+    refreshCloudData,
     startExam,
     getSavedExamForPackage,
     buildWhatsAppUrl,
     examHistory,
     currentUser,
     siteSettings,
+    showToast,
     navigateTo
   } = useApp();
 
   const [selectedWaModal, setSelectedWaModal] = useState(null); // { pkg }
   const [codeInputs, setCodeInputs] = useState({});
+  const [checkingAccess, setCheckingAccess] = useState(false);
 
   const filtered = packages.filter((p) => p.category === category);
   const isSimulasi = category === 'simulasi';
 
-  const handleCodeSubmit = (e, pkgId) => {
+  const handleCodeSubmit = async (e, pkgId) => {
     e.preventDefault();
     const val = codeInputs[pkgId] || '';
-    const res = redeemPackageCode(pkgId, val);
-    if (res.success) {
+    const res = await redeemPackageCode(pkgId, val);
+    if (res?.success) {
       setCodeInputs((prev) => ({ ...prev, [pkgId]: '' }));
     }
+  };
+
+  const handleCheckAccessStatus = async () => {
+    setCheckingAccess(true);
+    await refreshCloudData();
+    setCheckingAccess(false);
+    showToast('Status akses terbaru dari Admin telah diperiksa.', 'info');
   };
 
   return (
@@ -302,30 +314,54 @@ export const ExamPackagesPage = ({ category = 'tryout' }) => {
                         </button>
                       )
                     ) : (
-                      <form
-                        onSubmit={(e) => handleCodeSubmit(e, pkg.id)}
-                        className="flex items-center gap-2"
-                      >
-                        <div className="relative flex-1">
-                          <KeyRound className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                          <input
-                            type="text"
-                            value={codeInputs[pkg.id] || ''}
-                            onChange={(e) =>
-                              setCodeInputs((prev) => ({ ...prev, [pkg.id]: e.target.value }))
-                            }
-                            placeholder="Masukkan Kode Akses dari WA Admin..."
-                            className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500"
-                          />
+                      <div className="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200 space-y-2.5">
+                        <div className="flex items-start gap-2 text-[11px] text-amber-950">
+                          <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                          <div className="leading-relaxed">
+                            <p className="font-extrabold">Verifikasi Akses Diperlukan Sebelum Mulai Ujian</p>
+                            <p className="text-slate-700 mt-0.5">
+                              1) Pilih jalur <b>Daftar Gratis (Kirim Bukti Syarat WA)</b> atau <b>Berbayar Rp{Number(pkg.paidPrice || 10000) / 1000}K (Kirim Bukti Bayar WA)</b> di atas.
+                              <br />
+                              2) Setelah diverifikasi Admin, masukkan <b>Kode Akses dari WA Admin</b> di bawah ini, atau tekan <b>Cek Status Akses</b> jika Admin sudah membukakan langsung ke akun Anda.
+                            </p>
+                          </div>
                         </div>
-                        <button
-                          type="submit"
-                          className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+
+                        <form
+                          onSubmit={(e) => handleCodeSubmit(e, pkg.id)}
+                          className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
                         >
-                          <Unlock className="w-3.5 h-3.5" />
-                          <span>Buka</span>
+                          <div className="relative flex-1">
+                            <KeyRound className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="text"
+                              value={codeInputs[pkg.id] || ''}
+                              onChange={(e) =>
+                                setCodeInputs((prev) => ({ ...prev, [pkg.id]: e.target.value }))
+                              }
+                              placeholder="Masukkan Kode Akses dari WA Admin..."
+                              className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-white border border-amber-300 text-xs font-semibold focus:outline-none focus:border-emerald-500"
+                            />
+                          </div>
+                          <button
+                            type="submit"
+                            className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                          >
+                            <Unlock className="w-3.5 h-3.5" />
+                            <span>Buka Akses</span>
+                          </button>
+                        </form>
+
+                        <button
+                          type="button"
+                          disabled={checkingAccess}
+                          onClick={handleCheckAccessStatus}
+                          className="w-full py-2 px-3 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <RefreshCw className={`w-3.5 h-3.5 text-emerald-700 ${checkingAccess ? 'animate-spin' : ''}`} />
+                          <span>{checkingAccess ? 'Memeriksa...' : 'Cek Status Akses (Jika Sudah Dibuka Admin)'}</span>
                         </button>
-                      </form>
+                      </div>
                     )}
                   </div>
                 )}

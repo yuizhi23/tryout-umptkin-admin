@@ -328,6 +328,7 @@ export const CertificatePage = () => {
               founderName={siteSettings.founderName || 'Lenny Agustin, S. Pd.'}
               founderRole={siteSettings.founderRole || 'Founder INFO UMPTKIN'}
               signatureDataUri={siteSettings.signatureDataUri || ''}
+              certConfig={siteSettings.certificateConfig || {}}
               rankInfo={rankInfo}
               rankingPublished={Boolean(selectedPkg?.rankingPublished)}
               logoDataUri={logoDataUri}

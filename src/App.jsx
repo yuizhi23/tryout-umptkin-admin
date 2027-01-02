@@ -41,18 +41,38 @@ import { AdminCommunityPage } from './pages/admin/AdminCommunityPage';
 import { AdminStudentsResultsPage } from './pages/admin/AdminStudentsResultsPage';
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 
-import { Menu, X } from 'lucide-react';
+import { Menu, X, ArrowLeft, RefreshCw, Loader2 } from 'lucide-react';
 
 export const App = () => {
   const {
     mode,
+    isAuthLoading,
     currentPage,
     currentUser,
     participantSiteUrl,
     isAdminAuthenticated,
-    siteSettings
+    siteSettings,
+    goBack,
+    refreshCloudData
   } = useApp();
   const [isAdminMobileOpen, setIsAdminMobileOpen] = useState(false);
+
+  // Loading state while Supabase Auth restores session (prevents login/landing flash)
+  if (isAuthLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-[#ECFDF5] to-[#D1FAE5] flex flex-col items-center justify-center p-6 text-center">
+        <div className="w-12 h-12 rounded-2xl bg-emerald-700 text-white flex items-center justify-center shadow-lg mb-3">
+          <Loader2 className="w-6 h-6 animate-spin" />
+        </div>
+        <p className="text-sm font-black text-emerald-950">
+          {siteSettings.brandName || 'INFO UMPTKIN 2027'}
+        </p>
+        <p className="text-xs font-semibold text-emerald-800/80 mt-1">
+          Memuat Portal & Sinkronisasi Cloud...
+        </p>
+      </div>
+    );
+  }
 
   // ================= 1. ADMIN PORTAL BUILD =================
   if (mode === 'admin') {
@@ -134,7 +154,36 @@ export const App = () => {
           </div>
         )}
 
-        <main className="flex-1 min-w-0 overflow-y-auto">{renderAdminPage()}</main>
+        <main className="flex-1 min-w-0 overflow-y-auto">
+          {/* Top Action Strip: Back button on subpages + Sync Cloud Data button */}
+          <div className="px-4 sm:px-8 pt-4 flex flex-wrap items-center justify-between gap-2">
+            {currentPage !== 'admin-dashboard' ? (
+              <button
+                type="button"
+                onClick={goBack}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-extrabold shadow-2xs transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 text-emerald-700" />
+                <span>Kembali</span>
+              </button>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/80 text-emerald-900 text-[11px] font-bold">
+                <span className="w-2 h-2 rounded-full bg-emerald-600" />
+                <span>Terhubung ke Supabase Cloud</span>
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={refreshCloudData}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-extrabold shadow-2xs transition-colors cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5 text-emerald-700" />
+              <span>Sinkronkan Data Cloud</span>
+            </button>
+          </div>
+          {renderAdminPage()}
+        </main>
         <ToastContainer />
       </div>
     );
@@ -177,11 +226,11 @@ export const App = () => {
     );
   }
 
-  // Unauthenticated visitors go to LandingPage (no auto demo login - Revisi A.21)
+  // Protected routes: unauthenticated visitors accessing internal pages are directed to LoginPage
   if (!currentUser) {
     return (
       <>
-        <LandingPage />
+        <LoginPage />
         <ToastContainer />
       </>
     );
